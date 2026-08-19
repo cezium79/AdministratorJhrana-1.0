@@ -10,7 +10,7 @@ export const useAuthStore = defineStore('auth', () => {
 
   async function login(usernameInput, password) {
     try {
-      const response = await http.post('/api/auth/login', {
+      const response = await http.post('/auth/login', {
         username: usernameInput,
         password: password
       })

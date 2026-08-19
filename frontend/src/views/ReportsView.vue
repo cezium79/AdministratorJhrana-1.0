@@ -2,19 +2,23 @@
   <div>
     <div class="header">
       <h1>🛡️ Контроль обходов</h1>
-     <div class="header-actions">
-       <span>Администратор</span>
-       <button class="btn btn-warning btn-small" @click="checkEmails" :disabled="emailCheckLoading">
-         {{ emailCheckLoading ? 'Проверка...' : '📧 Проверить почту' }}
-       </button>
-       <button class="btn btn-secondary btn-small" @click="handleLogout">Выйти</button>
-     </div>
-     </div>
-    <div class="container">
-    <!-- Email Check Result -->
-    <div v-if="emailCheckMessage" :class="'email-check-result ' + emailCheckMessageType">
-      {{ emailCheckMessage }}
+      <div class="header-actions">
+        <span>Администратор</span>
+        <!-- Новая кнопка "Настройки" -->
+        <button class="btn btn-settings btn-small" @click="goToSettings">
+          ⚙️ Настройки
+        </button>
+        <button class="btn btn-warning btn-small" @click="checkEmails" :disabled="emailCheckLoading">
+          {{ emailCheckLoading ? 'Проверка...' : '📧 Проверить почту' }}
+        </button>
+        <button class="btn btn-secondary btn-small" @click="handleLogout">Выйти</button>
+      </div>
     </div>
+    <div class="container">
+      <!-- Email Check Result -->
+      <div v-if="emailCheckMessage" :class="'email-check-result ' + emailCheckMessageType">
+        {{ emailCheckMessage }}
+      </div>
       <!-- Filters -->
       <div class="filters">
         <div class="form-group">
@@ -154,6 +158,7 @@
 
 <script>
 import { ref, onMounted } from 'vue'
+import { useRouter } from 'vue-router'  // ← импортируем useRouter
 import http from '../api/http'
 import ReportTypeBadge from '../components/ReportTypeBadge.vue'
 import ReportPreviewModal from '../components/ReportPreviewModal.vue'
@@ -165,6 +170,8 @@ export default {
     ReportPreviewModal
   },
   setup() {
+    const router = useRouter()  // ← получаем экземпляр роутера
+
     const reports = ref([])
     const loading = ref(false)
     const currentPage = ref(0)
@@ -352,6 +359,7 @@ export default {
         emailSending.value = false
       }
     }
+
     const checkEmails = async () => {
       emailCheckLoading.value = true
       emailCheckMessage.value = ''
@@ -366,7 +374,6 @@ export default {
           ? 'success'
           : 'error'
 
-        // Если письма приняты, перезагрузим список
         if (response.data.status === 'success') {
           await loadReports()
         }
@@ -379,6 +386,10 @@ export default {
       }
     }
 
+    // Новая функция перехода в настройки
+    const goToSettings = () => {
+      router.push('/settings')
+    }
 
     onMounted(() => {
       loadReports()
@@ -417,11 +428,24 @@ export default {
       emailCheckMessage,
       emailCheckMessageType,
       checkEmails,
+      goToSettings  // ← возвращаем новую функцию
     }
   }
 }
 </script>
+
 <style scoped>
+/* Добавляем стиль для кнопки настроек */
+.btn-settings {
+  background-color: #6c757d;
+  color: #fff;
+  border-color: #6c757d;
+}
+.btn-settings:hover {
+  background-color: #5a6268;
+  border-color: #545b62;
+}
+
 .email-check-result {
   padding: 12px 16px;
   margin: 10px 0 20px 0;

@@ -13,6 +13,12 @@ const routes = [
     name: 'Dashboard',
     component: () => import('../views/ReportsView.vue'),
     meta: { requiresAuth: true }
+  },  // ← добавлена запятая
+  {
+    path: '/settings',
+    name: 'Settings',
+    component: () => import('../views/SettingsView.vue'),
+    meta: { requiresAuth: true }
   }
 ]
 
