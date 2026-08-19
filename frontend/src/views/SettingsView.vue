@@ -1,6 +1,14 @@
 <template>
   <div class="settings-page">
-    <h1 class="page-title">⚙️ Настройки приложения</h1>
+    <div class="page-header">
+      <h1 class="page-title">⚙️ Настройки приложения</h1>
+      <Button
+        label="📋 Отчеты"
+        icon="pi pi-list"
+        class="p-button-primary"
+        @click="$router.push('/')"
+      />
+    </div>
 
     <!-- Блок выбора файла -->
     <div class="file-selector">

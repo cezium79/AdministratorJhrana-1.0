@@ -304,9 +304,9 @@ export default {
 
     const printReport = (report) => {
       if (report.htmlUrl) {
-        window.open(`/reports/${report.id}/html`, '_blank')
-      } else if (report.pdfUrl) {
-        window.open(`/reports/${report.id}/pdf`, '_blank')
+        window.open(`/api/reports/${report.id}/html`, '_blank')
+          } else if (report.pdfUrl) {
+           window.open(`/api/reports/${report.id}/html`, '_blank')
       }
     }
 

@@ -3,11 +3,12 @@
 /*import 'primevue/resources/themes/lara-light-blue/theme.css'
 import 'primevue/resources/primevue.css'
 import 'primeicons/primeicons.css'*/
-
+import './style.css'
 import { createApp } from 'vue'
 import App from './App.vue'
 import router from './router'
 import { createPinia } from 'pinia'
+
 
 
 
