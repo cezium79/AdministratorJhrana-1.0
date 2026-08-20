@@ -1,7 +1,5 @@
 package com.administratorjhrana.service;
 
-import com.administratorjhrana.service.FileStorageService;
-
 import com.administratorjhrana.dto.*;
 import com.administratorjhrana.model.*;
 import com.administratorjhrana.repository.*;
@@ -48,12 +46,12 @@ public class ReportProcessingService {
         report = reportRepository.save(report);
 
         // 2. Обрабатываем Round'ы
-        Map<Integer, Round> roundMap = new HashMap<>();
+        Map<String, Round> roundMap = new HashMap<>();
         if (dto.getRounds() != null) {
             for (RoundDTO rDto : dto.getRounds()) {
                 Round round = new Round();
-                round.setRoundNumber(rDto.getRoundId());
-                round.setLocation(rDto.getRouteName());
+                round.setRoundId(rDto.getRoundId());
+                round.setRouteName(rDto.getRouteName());
                 round.setStartTime(rDto.getStartTime());
                 round.setEndTime(rDto.getEndTime());
                 round.setFilePath(rDto.getRouteId());
@@ -69,7 +67,7 @@ public class ReportProcessingService {
                 CheckpointLog checkpointLog = new CheckpointLog();
                 checkpointLog.setCheckpointId(logDto.getCheckpointId());
                 checkpointLog.setCheckpointName(logDto.getCheckpointName());
-                checkpointLog.setTimestamp(parseDateTime(logDto.getTimestamp()));
+                checkpointLog.setTimestamp(logDto.getTimestamp());
                 checkpointLog.setSequenceIndex(logDto.getSequenceIndex());
                 checkpointLog.setIsSequenceCorrect(logDto.getIsSequenceCorrect());
                 checkpointLog.setScanType(logDto.getScanType());
@@ -111,7 +109,7 @@ public class ReportProcessingService {
                 violation.setType(vDto.getType());
                 violation.setDescription(vDto.getDescription());
                 violation.setSeverity(vDto.getSeverity());
-                violation.setImageUrls(vDto.getImageUrls());
+                violation.setImageUrls(String.valueOf(vDto.getImageUrls()));
                 violation.setDetectedAt(vDto.getDetectedAt());
 
                 // Привязываем к Round, если указан, иначе оставляем null
@@ -155,7 +153,7 @@ public class ReportProcessingService {
                 incident.setStatus("NEW"); // статус по умолчанию
 
                 // Привязываем к Round, если round_id != -1
-                if (iDto.getRoundId() != null && iDto.getRoundId() != -1) {
+                if (iDto.getRoundId() != null && !"-1".equals(iDto.getRoundId())) {
                     Round round = roundMap.get(iDto.getRoundId());
                     if (round != null) {
                         incident.setRound(round);

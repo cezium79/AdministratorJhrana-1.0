@@ -91,16 +91,16 @@ public class ReportService {
         if (dto.getRounds() != null) {
             for (RoundDTO roundDto : dto.getRounds()) {
                 Round round = new Round();
-                round.setRoundNumber(roundDto.getRoundId());
-                round.setLocation(roundDto.getRouteName());
+                round.setRoundId(roundDto.getRoundId());
+                round.setRouteName(roundDto.getRouteName());
 
                 // Обработка нарушений раунда
-                if (roundDto.getSequenceViolations() != null && roundDto.getSequenceViolations() > 0) {
+                if (roundDto.getSequenceViolations() != null && !roundDto.getSequenceViolations().isEmpty()) {
                     Violation violation = new Violation();
                     violation.setType("SEQUENCE_BREACH");
                     violation.setDescription("Нарушение: " + roundDto.getSequenceViolations());
                     violation.setSeverity("HIGH");
-                    round.addViolation(violation);
+                    round.getViolations().add(violation);
                 }
                 rounds.add(round);
                 report.addRound(round);
@@ -113,7 +113,7 @@ public class ReportService {
                 CheckpointLog log = new CheckpointLog();
                 log.setCheckpointId(logDto.getCheckpointId());
                 log.setCheckpointName(logDto.getCheckpointName());
-                log.setTimestamp(LocalDateTime.parse(logDto.getTimestamp()));
+                log.setTimestamp(logDto.getTimestamp().toString());
                 log.setRouteName(logDto.getRouteName());
                 log.setSequenceIndex(logDto.getSequenceIndex());
                 log.setIsSequenceCorrect(logDto.getIsSequenceCorrect());
@@ -130,11 +130,11 @@ public class ReportService {
                 // Привязка к раунду по ID
                 if (logDto.getRoundId() != null && rounds != null) {
                     Round matchedRound = rounds.stream()
-                            .filter(r -> r.getRoundNumber().equals(logDto.getRoundId()))
+                            .filter(r -> String.valueOf(r.getRoundNumber()).equals(logDto.getRoundId()))
                             .findFirst().orElse(null);
                     if (matchedRound != null) {
                         log.setRound(matchedRound);
-                        matchedRound.addLog(log);
+                        matchedRound.getLogs().add(log);
                     }
                 }
             }
