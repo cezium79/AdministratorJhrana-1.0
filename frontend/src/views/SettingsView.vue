@@ -78,6 +78,53 @@
           </Dialog>
         </TabPanel>
 
+        <!-- Вкладка: Персонал (Staff) -->
+        <TabPanel header="👔 Персонал">
+          <div class="table-toolbar">
+            <Button label="Добавить сотрудника" icon="pi pi-plus" @click="openAddStaff" />
+          </div>
+          <DataTable :value="settings.staff" stripedRows class="p-datatable-sm">
+            <Column field="tabNumber" header="Табельный номер" sortable />
+            <Column field="lastName" header="Фамилия" sortable />
+            <Column field="firstName" header="Имя" sortable />
+            <Column field="middleName" header="Отчество" sortable />
+            <Column field="position" header="Должность" sortable />
+            <Column header="Действия" style="width:120px">
+              <template #body="{ data, index }">
+                <Button icon="pi pi-pencil" class="p-button-rounded p-button-text" @click="editStaff(index)" />
+                <Button icon="pi pi-trash" class="p-button-rounded p-button-danger p-button-text" @click="deleteStaff(index)" />
+              </template>
+            </Column>
+          </DataTable>
+
+          <Dialog v-model:visible="staffDialogVisible" header="Сотрудник (персонал)" :modal="true" :style="{ width: '500px' }">
+            <div class="field">
+              <label>Табельный номер <span class="required">*</span></label>
+              <InputText v-model="editingStaff.tabNumber" class="w-full" />
+            </div>
+            <div class="field">
+              <label>Фамилия <span class="required">*</span></label>
+              <InputText v-model="editingStaff.lastName" class="w-full" />
+            </div>
+            <div class="field">
+              <label>Имя <span class="required">*</span></label>
+              <InputText v-model="editingStaff.firstName" class="w-full" />
+            </div>
+            <div class="field">
+              <label>Отчество</label>
+              <InputText v-model="editingStaff.middleName" class="w-full" />
+            </div>
+            <div class="field">
+              <label>Должность <span class="required">*</span></label>
+              <InputText v-model="editingStaff.position" class="w-full" />
+            </div>
+            <template #footer>
+              <Button label="Отмена" icon="pi pi-times" @click="staffDialogVisible=false" class="p-button-text" />
+              <Button label="Сохранить" icon="pi pi-check" @click="saveStaff" />
+            </template>
+          </Dialog>
+        </TabPanel>
+
         <!-- Вкладка: Точки -->
         <TabPanel header="📍 Контрольные точки">
           <div class="table-toolbar">
@@ -180,7 +227,15 @@
             </div>
             <div class="field">
               <label>Точки маршрута</label>
-              <MultiSelect v-model="editingRoute.checkpointIds" :options="checkpointOptions" class="w-full" placeholder="Выберите точки" display="chip" />
+             <MultiSelect
+               v-model="editingRoute.checkpointIds"
+               :options="checkpointOptions"
+               optionLabel="label"
+               optionValue="value"
+               class="w-full"
+               placeholder="Выберите точки"
+               display="chip"
+             />
             </div>
             <template #footer>
               <Button label="Отмена" icon="pi pi-times" @click="routeDialogVisible=false" class="p-button-text" />
@@ -190,7 +245,7 @@
         </TabPanel>
 
         <!-- Вкладка: Будильники -->
-        <TabPanel header="⏰ Будильники">
+       <TabPanel header="⏰ Обходы">
           <div class="table-toolbar">
             <Button label="Добавить будильник" icon="pi pi-plus" @click="openAddAlarm" />
           </div>
@@ -221,7 +276,15 @@
             </div>
             <div class="field">
               <label>Маршрут <span class="required">*</span></label>
-              <Dropdown v-model="editingAlarm.routeId" :options="routeOptions" optionLabel="name" optionValue="id" class="w-full" placeholder="Выберите маршрут" @change="onAlarmRouteChange" />
+              <Dropdown
+                v-model="editingAlarm.routeId"
+                :options="routeOptions"
+                optionLabel="label"
+                optionValue="value"
+                class="w-full"
+                placeholder="Выберите маршрут"
+                @change="onAlarmRouteChange"
+              />
             </div>
             <template #footer>
               <Button label="Отмена" icon="pi pi-times" @click="alarmDialogVisible=false" class="p-button-text" />
@@ -293,12 +356,6 @@
                 <label>Событие {{ i }}</label>
               </div>
             </div>
-            <div class="col-12">
-              <h3>Количество охранников</h3>
-              <div class="col-3">
-                <InputNumber v-model="settings.guards_count" class="w-full" />
-              </div>
-            </div>
           </div>
         </TabPanel>
 
@@ -355,21 +412,7 @@
               </div>
             </div>
 
-            <div class="col-12">
-              <h3>FileIO</h3>
-            </div>
-            <div class="col-6">
-              <div class="field">
-                <label>Email</label>
-                <InputText v-model="settings.fileio_settings.email" class="w-full" />
-              </div>
-            </div>
-            <div class="col-6">
-              <div class="field">
-                <label>Telegram</label>
-                <InputText v-model="settings.fileio_settings.telegram" class="w-full" />
-              </div>
-            </div>
+
           </div>
         </TabPanel>
 
@@ -444,6 +487,43 @@ const saveEmployee = () => {
 const deleteEmployee = (index) => {
   if (confirm('Удалить сотрудника?')) {
     settings.value.employees.splice(index, 1)
+  }
+}
+// --- Персонал (Staff) ---
+const staffDialogVisible = ref(false)
+const editingStaff = reactive({ id: '', tabNumber: '', lastName: '', firstName: '', middleName: '', position: '' })
+let editingStaffIndex = -1
+
+const openAddStaff = () => {
+  editingStaffIndex = -1
+  // генерируем новый UUID для нового сотрудника
+  const newId = crypto.randomUUID ? crypto.randomUUID() : 'staff-' + Date.now()
+  Object.assign(editingStaff, { id: newId, tabNumber: '', lastName: '', firstName: '', middleName: '', position: '' })
+  staffDialogVisible.value = true
+}
+
+const editStaff = (index) => {
+  editingStaffIndex = index
+  Object.assign(editingStaff, settings.value.staff[index])
+  staffDialogVisible.value = true
+}
+
+const saveStaff = () => {
+  if (!editingStaff.tabNumber || !editingStaff.lastName || !editingStaff.firstName || !editingStaff.position) {
+    toast.add({ severity: 'warn', summary: 'Ошибка', detail: 'Табельный номер, фамилия, имя и должность обязательны', life: 3000 })
+    return
+  }
+  if (editingStaffIndex === -1) {
+    settings.value.staff.push({ ...editingStaff })
+  } else {
+    Object.assign(settings.value.staff[editingStaffIndex], editingStaff)
+  }
+  staffDialogVisible.value = false
+}
+
+const deleteStaff = (index) => {
+  if (confirm('Удалить сотрудника из персонала?')) {
+    settings.value.staff.splice(index, 1)
   }
 }
 
@@ -542,7 +622,10 @@ let editingAlarmIndex = -1
 let nextAlarmId = 0
 
 const routeOptions = computed(() => {
-  return settings.value && typeof settings.value === 'object' ? settings.value.routes.map(r => ({ label: r.name, value: r.id })) : []
+  if (settings.value && typeof settings.value === 'object' && Array.isArray(settings.value.routes)) {
+    return settings.value.routes.map(r => ({ label: r.name, value: r.id }))
+  }
+  return []
 })
 
 const onAlarmRouteChange = () => {
@@ -551,16 +634,28 @@ const onAlarmRouteChange = () => {
 }
 
 const openAddAlarm = () => {
+  if (!settings.value || !settings.value.routes || settings.value.routes.length === 0) {
+    toast.add({ severity: 'warn', summary: 'Предупреждение', detail: 'Нет доступных маршрутов для выбора', life: 3000 })
+    return
+  }
   editingAlarmIndex = -1
   const maxId = settings.value.alarms.reduce((max, a) => Math.max(max, a.id), 0)
   nextAlarmId = maxId + 1
   Object.assign(editingAlarm, { id: nextAlarmId, time: '', enabled: false, routeId: '', routeName: '' })
   alarmDialogVisible.value = true
+  console.log('Route options:', routeOptions.value)
+  console.log('Settings routes:', settings.value?.routes)
 }
 const editAlarm = (index) => {
+  if (!settings.value || !settings.value.routes || settings.value.routes.length === 0) {
+    toast.add({ severity: 'warn', summary: 'Предупреждение', detail: 'Нет доступных маршрутов для выбора', life: 3000 })
+    return
+  }
   editingAlarmIndex = index
   Object.assign(editingAlarm, settings.value.alarms[index])
   alarmDialogVisible.value = true
+  console.log('Route options:', routeOptions.value)
+  console.log('Settings routes:', settings.value?.routes)
 }
 const saveAlarm = () => {
   if (!editingAlarm.time || !editingAlarm.routeId) {
