@@ -10,16 +10,15 @@
       />
     </div>
 
-    <!-- Блок выбора файла -->
     <div class="file-selector">
       <div class="file-selector-row">
-        <label for="configFile" class="file-label">📂 Файл настроек:</label>
+        <label for="configDevice" class="file-label">📱 Устройство:</label>
         <Dropdown
-          id="configFile"
-          v-model="selectedFile"
-          :options="configFiles"
-          placeholder="Выберите файл"
-          :loading="loadingFiles"
+          id="configDevice"
+          v-model="selectedDevice"
+          :options="devices"
+          placeholder="Выберите устройство"
+          :loading="loadingDevices"
           @change="loadSelectedConfig"
           style="width: 350px;"
           class="file-dropdown"
@@ -27,13 +26,14 @@
         <Button
           label="Обновить список"
           icon="pi pi-refresh"
-          @click="loadFileList"
+          @click="loadDeviceList"
           class="p-button-sm"
-          :loading="loadingFiles"
+          :loading="loadingDevices"
         />
       </div>
-      <div v-if="selectedFile" class="file-info">
-        Текущий файл: <strong>{{ selectedFile }}</strong>
+      <div v-if="selectedDevice" class="file-info">
+        Текущее устройство: <strong>{{ selectedDevice }}</strong>
+        <span v-if="currentFileKey"> (файл: {{ currentFileKey.split('/').pop() }})</span>
       </div>
     </div>
 
@@ -719,101 +719,73 @@ const updateJsonText = () => {
 }
 
 // --- Методы для работы со списком файлов ---
-const loadFileList = async () => {
-  loadingFiles.value = true
+// Переменные
+const devices = ref([])
+const selectedDevice = ref(null)
+const loadingDevices = ref(false)
+const currentFileKey = ref(null)
+
+const loadDeviceList = async () => {
+  loadingDevices.value = true
   try {
-    const response = await settingsApi.listConfigFiles()
-    configFiles.value = response.data || []
-    if (configFiles.value.length > 0) {
-      const sorted = [...configFiles.value].sort().reverse()
-      if (!selectedFile.value || !configFiles.value.includes(selectedFile.value)) {
-        selectedFile.value = sorted[0]
+    const response = await settingsApi.listDevices()
+    devices.value = response.data || []
+    if (devices.value.length > 0) {
+      if (!selectedDevice.value || !devices.value.includes(selectedDevice.value)) {
+        selectedDevice.value = devices.value[0]
       }
       await loadSelectedConfig()
     } else {
-      toast.add({ severity: 'warn', summary: 'Внимание', detail: 'Файлы настроек не найдены в бакете', life: 3000 })
+      toast.add({ severity: 'warn', summary: 'Внимание', detail: 'Устройства не найдены', life: 3000 })
       settings.value = null
     }
   } catch (error) {
-    toast.add({ severity: 'error', summary: 'Ошибка', detail: 'Не удалось загрузить список файлов', life: 3000 })
+    toast.add({ severity: 'error', summary: 'Ошибка', detail: 'Не удалось загрузить список устройств', life: 3000 })
   } finally {
-    loadingFiles.value = false
+    loadingDevices.value = false
   }
 }
 
 const loadSelectedConfig = async () => {
-  if (!selectedFile.value) {
-    console.warn('selectedFile is null, skipping load')
-    return
-  }
+  if (!selectedDevice.value) return
   try {
-    console.log('Loading config for file:', selectedFile.value)
-    const response = await settingsApi.getConfig(selectedFile.value)
-    console.log('Response status:', response.status)
-    console.log('Response data type:', typeof response.data)
-    console.log('Response data preview:', response.data)
-
+    const response = await settingsApi.getConfig(selectedDevice.value)
+    currentFileKey.value = response.headers['x-file-key'] || null
     let data = response.data
-
-    // Если строка — парсим
     if (typeof data === 'string') {
       try {
         data = JSON.parse(data)
-        console.log('Parsed JSON data:', data)
-      } catch (parseError) {
-        console.error('JSON parse error:', parseError)
+      } catch (e) {
         throw new Error('Неверный формат JSON')
       }
     }
-
-    // Проверяем, что data — объект, но не массив и не null
-    if (typeof data !== 'object' || data === null || Array.isArray(data)) {
-      console.error('Data is not an object:', data)
-      throw new Error('Данные не являются объектом')
-    }
-
-    console.log('Final data object:', data)
     settings.value = data
     originalSettings.value = JSON.parse(JSON.stringify(data))
-
-    // Эти функции могут вызывать ошибки — обернём их
-    try {
-      updateStringArrays()
-    } catch (e) {
-      console.error('Error in updateStringArrays:', e)
-    }
-    try {
-      updateJsonText()
-    } catch (e) {
-      console.error('Error in updateJsonText:', e)
-    }
-
-    toast.add({ severity: 'success', summary: 'Успешно', detail: `Загружен файл: ${selectedFile.value}`, life: 3000 })
+    updateStringArrays()
+    updateJsonText()
+    toast.add({ severity: 'success', summary: 'Успешно', detail: `Загружены настройки для устройства ${selectedDevice.value}`, life: 3000 })
   } catch (error) {
-    console.error('Error in loadSelectedConfig:', error)
     toast.add({ severity: 'error', summary: 'Ошибка', detail: 'Не удалось загрузить настройки: ' + error.message, life: 3000 })
     settings.value = null
   }
 }
 
-// --- Сохранение и сброс ---
 const saveAll = async () => {
-  if (!selectedFile.value) {
-    toast.add({ severity: 'warn', summary: 'Ошибка', detail: 'Не выбран файл для сохранения', life: 3000 })
+  if (!selectedDevice.value || !currentFileKey.value) {
+    toast.add({ severity: 'warn', summary: 'Ошибка', detail: 'Не выбрано устройство или файл', life: 3000 })
     return
   }
   try {
     updateJsonText()
-    console.log('Saving with file name:', selectedFile.value)
-    await settingsApi.saveConfig(settings.value, selectedFile.value)
-    toast.add({ severity: 'success', summary: 'Успешно', detail: `Настройки сохранены в ${selectedFile.value}`, life: 3000 })
+    const fileName = currentFileKey.value.split('/').pop()
+    await settingsApi.saveConfig(selectedDevice.value, fileName, settings.value)
+    toast.add({ severity: 'success', summary: 'Успешно', detail: `Настройки сохранены для устройства ${selectedDevice.value}`, life: 3000 })
     originalSettings.value = JSON.parse(JSON.stringify(settings.value))
-    await loadFileList()
+    await loadDeviceList()
   } catch (error) {
     toast.add({ severity: 'error', summary: 'Ошибка', detail: 'Не удалось сохранить настройки', life: 3000 })
   }
 }
-
 const resetChanges = () => {
   if (confirm('Отменить все изменения?')) {
     settings.value = JSON.parse(JSON.stringify(originalSettings.value))
@@ -824,7 +796,7 @@ const resetChanges = () => {
 
 // Инициализация
 onMounted(() => {
-  loadFileList()
+  loadDeviceList()
 })
 </script>
 

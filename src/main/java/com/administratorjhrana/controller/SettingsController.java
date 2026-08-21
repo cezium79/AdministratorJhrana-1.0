@@ -1,17 +1,14 @@
 package com.administratorjhrana.controller;
 
 import com.administratorjhrana.service.S3Service;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-import com.fasterxml.jackson.databind.ObjectMapper;
-
 
 import java.util.List;
-
-
 
 @RestController
 @RequestMapping("/api/settings")
@@ -22,40 +19,43 @@ public class SettingsController {
 
     private final ObjectMapper objectMapper = new ObjectMapper();
 
-    @GetMapping(value = "/config", produces = MediaType.APPLICATION_JSON_VALUE)
-    public ResponseEntity<Object> getConfig(@RequestParam String file) {
+    // Получить список устройств (папок внутри settings/)
+    @GetMapping("/devices")
+    public ResponseEntity<List<String>> listDevices() {
         try {
-            System.out.println("=== GET CONFIG ===");
-            System.out.println("Requested file: '" + file + "'");
-            String json = s3Service.getConfig(file);
-            Object jsonObject = objectMapper.readValue(json, Object.class);
-            return ResponseEntity.ok(jsonObject);
+            return ResponseEntity.ok(s3Service.listDevices());
         } catch (Exception e) {
-            e.printStackTrace();
-            return ResponseEntity.status(HttpStatus.NOT_FOUND)
-                    .body("Configuration file not found: " + file);
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
         }
     }
 
-    @PostMapping(value = "/config", consumes = MediaType.APPLICATION_JSON_VALUE)
-    public ResponseEntity<String> saveConfig(@RequestParam String file, @RequestBody String jsonConfig) {
+    // Загрузить конфиг для указанного устройства
+    @GetMapping(value = "/config", produces = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<String> getConfig(@RequestParam String deviceId) {
         try {
-            s3Service.saveConfig(file, jsonConfig);
+            String key = s3Service.findConfigFileKey(deviceId);
+            String content = s3Service.getFileContent(key);
+            return ResponseEntity.ok()
+                    .header("X-File-Key", key)
+                    .body(content);
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                    .body("Configuration file not found for device: " + deviceId);
+        }
+    }
+
+    // Сохранить конфиг для устройства (с указанием имени файла)
+    @PostMapping(value = "/config", consumes = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<String> saveConfig(@RequestParam String deviceId,
+                                             @RequestParam String fileName,
+                                             @RequestBody String jsonConfig) {
+        try {
+            String key = "settings/" + deviceId + "/" + fileName;
+            s3Service.saveFileContent(key, jsonConfig);
             return ResponseEntity.ok("Saved");
         } catch (Exception e) {
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                     .body("Error saving: " + e.getMessage());
-        }
-    }
-
-    @GetMapping("/list")
-    public ResponseEntity<List<String>> listConfigFiles() {
-        try {
-            List<String> files = s3Service.listConfigFiles();
-            System.out.println("Files in bucket with prefix settings_: " + files);
-            return ResponseEntity.ok(files);
-        } catch (Exception e) {
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
         }
     }
 }
