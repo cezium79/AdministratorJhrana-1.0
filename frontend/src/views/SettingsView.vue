@@ -17,6 +17,8 @@
           id="configDevice"
           v-model="selectedDevice"
           :options="devices"
+          optionLabel="name"
+          optionValue="id"
           placeholder="Выберите устройство"
           :loading="loadingDevices"
           @change="loadSelectedConfig"
@@ -50,10 +52,12 @@
             <Column field="name" header="Имя" sortable />
             <Column field="role" header="Роль" sortable />
             <Column field="nfcId" header="NFC ID" />
-            <Column header="Действия" style="width:120px">
+            <Column header="Действия" style="width:80px">
               <template #body="{ data, index }">
-                <Button icon="pi pi-pencil" class="p-button-rounded p-button-text" @click="editEmployee(index)" />
-                <Button icon="pi pi-trash" class="p-button-rounded p-button-danger p-button-text" @click="deleteEmployee(index)" />
+                <div class="action-buttons">
+                  <Button icon="pi pi-pencil" class="p-button-rounded p-button-text" @click="editEmployee(index)" />
+                  <Button icon="pi pi-trash" class="p-button-rounded p-button-danger p-button-text" @click="deleteEmployee(index)" />
+                </div>
               </template>
             </Column>
           </DataTable>
@@ -89,10 +93,12 @@
             <Column field="firstName" header="Имя" sortable />
             <Column field="middleName" header="Отчество" sortable />
             <Column field="position" header="Должность" sortable />
-            <Column header="Действия" style="width:120px">
+            <Column header="Действия" style="width:80px">
               <template #body="{ data, index }">
-                <Button icon="pi pi-pencil" class="p-button-rounded p-button-text" @click="editStaff(index)" />
-                <Button icon="pi pi-trash" class="p-button-rounded p-button-danger p-button-text" @click="deleteStaff(index)" />
+                <div class="action-buttons">
+                  <Button icon="pi pi-pencil" class="p-button-rounded p-button-text" @click="editStaff(index)" />
+                  <Button icon="pi pi-trash" class="p-button-rounded p-button-danger p-button-text" @click="deleteStaff(index)" />
+                </div>
               </template>
             </Column>
           </DataTable>
@@ -142,10 +148,12 @@
                 {{ data.answers ? data.answers.join(', ') : '' }}
               </template>
             </Column>
-            <Column header="Действия" style="width:120px">
+            <Column header="Действия" style="width:80px">
               <template #body="{ data, index }">
-                <Button icon="pi pi-pencil" class="p-button-rounded p-button-text" @click="editCheckpoint(index)" />
-                <Button icon="pi pi-trash" class="p-button-rounded p-button-danger p-button-text" @click="deleteCheckpoint(index)" />
+                <div class="action-buttons">
+                  <Button icon="pi pi-pencil" class="p-button-rounded p-button-text" @click="editCheckpoint(index)" />
+                  <Button icon="pi pi-trash" class="p-button-rounded p-button-danger p-button-text" @click="deleteCheckpoint(index)" />
+                </div>
               </template>
             </Column>
           </DataTable>
@@ -204,10 +212,12 @@
                 {{ data.checkpointIds ? data.checkpointIds.join(', ') : '' }}
               </template>
             </Column>
-            <Column header="Действия" style="width:120px">
+            <Column header="Действия" style="width:80px">
               <template #body="{ data, index }">
-                <Button icon="pi pi-pencil" class="p-button-rounded p-button-text" @click="editRoute(index)" />
-                <Button icon="pi pi-trash" class="p-button-rounded p-button-danger p-button-text" @click="deleteRoute(index)" />
+                <div class="action-buttons">
+                  <Button icon="pi pi-pencil" class="p-button-rounded p-button-text" @click="editRoute(index)" />
+                  <Button icon="pi pi-trash" class="p-button-rounded p-button-danger p-button-text" @click="deleteRoute(index)" />
+                </div>
               </template>
             </Column>
           </DataTable>
@@ -227,15 +237,15 @@
             </div>
             <div class="field">
               <label>Точки маршрута</label>
-             <MultiSelect
-               v-model="editingRoute.checkpointIds"
-               :options="checkpointOptions"
-               optionLabel="label"
-               optionValue="value"
-               class="w-full"
-               placeholder="Выберите точки"
-               display="chip"
-             />
+              <MultiSelect
+                v-model="editingRoute.checkpointIds"
+                :options="checkpointOptions"
+                optionLabel="label"
+                optionValue="value"
+                class="w-full"
+                placeholder="Выберите точки"
+                display="chip"
+              />
             </div>
             <template #footer>
               <Button label="Отмена" icon="pi pi-times" @click="routeDialogVisible=false" class="p-button-text" />
@@ -244,10 +254,10 @@
           </Dialog>
         </TabPanel>
 
-        <!-- Вкладка: Будильники -->
-       <TabPanel header="⏰ Обходы">
+        <!-- Вкладка: Обходы (бывшие Будильники) -->
+        <TabPanel header="⏰ Обходы">
           <div class="table-toolbar">
-            <Button label="Добавить будильник" icon="pi pi-plus" @click="openAddAlarm" />
+            <Button label="Добавить обход" icon="pi pi-plus" @click="openAddAlarm" />
           </div>
           <DataTable :value="settings.alarms" stripedRows class="p-datatable-sm">
             <Column field="time" header="Время" sortable />
@@ -257,15 +267,17 @@
               </template>
             </Column>
             <Column field="routeName" header="Маршрут" />
-            <Column header="Действия" style="width:120px">
+            <Column header="Действия" style="width:80px">
               <template #body="{ data, index }">
-                <Button icon="pi pi-pencil" class="p-button-rounded p-button-text" @click="editAlarm(index)" />
-                <Button icon="pi pi-trash" class="p-button-rounded p-button-danger p-button-text" @click="deleteAlarm(index)" />
+                <div class="action-buttons">
+                  <Button icon="pi pi-pencil" class="p-button-rounded p-button-text" @click="editAlarm(index)" />
+                  <Button icon="pi pi-trash" class="p-button-rounded p-button-danger p-button-text" @click="deleteAlarm(index)" />
+                </div>
               </template>
             </Column>
           </DataTable>
 
-          <Dialog v-model:visible="alarmDialogVisible" header="Будильник" :modal="true" :style="{ width: '450px' }">
+          <Dialog v-model:visible="alarmDialogVisible" header="Обход" :modal="true" :style="{ width: '450px' }">
             <div class="field">
               <label>Время <span class="required">*</span></label>
               <InputText type="time" v-model="editingAlarm.time" class="w-full" />
@@ -359,7 +371,7 @@
           </div>
         </TabPanel>
 
-        <!-- Вкладка: SMTP / SMS / FileIO -->
+        <!-- Вкладка: Интеграции (без FileIO) -->
         <TabPanel header="📧 Интеграции">
           <div class="grid">
             <div class="col-12">
@@ -411,9 +423,42 @@
                 <InputText v-model="settings.sms_settings.template" class="w-full" />
               </div>
             </div>
-
-
           </div>
+        </TabPanel>
+
+        <!-- Вкладка: Устройства -->
+        <TabPanel header="📱 Устройства">
+          <div class="table-toolbar">
+            <Button label="Добавить устройство" icon="pi pi-plus" @click="openAddDevice" />
+          </div>
+          <DataTable :value="devicesWithNames" stripedRows class="p-datatable-sm">
+            <Column field="id" header="ID устройства" sortable />
+            <Column field="name" header="Имя (отображается в списке)" sortable />
+            <Column header="Действия" style="width:80px">
+              <template #body="{ data, index }">
+                <div class="action-buttons">
+                  <Button icon="pi pi-pencil" class="p-button-rounded p-button-text" @click="editDevice(index)" />
+                  <Button icon="pi pi-trash" class="p-button-rounded p-button-danger p-button-text" @click="deleteDevice(index)" />
+                </div>
+              </template>
+            </Column>
+          </DataTable>
+
+          <Dialog v-model:visible="deviceDialogVisible" header="Устройство" :modal="true" :style="{ width: '450px' }">
+            <div class="field">
+              <label>ID устройства <span class="required">*</span></label>
+              <InputText v-model="editingDevice.id" class="w-full" placeholder="Например: fe36bee18b4a2b1b" />
+              <small class="p-help">Идентификатор должен совпадать с именем папки в S3</small>
+            </div>
+            <div class="field">
+              <label>Отображаемое имя <span class="required">*</span></label>
+              <InputText v-model="editingDevice.name" class="w-full" placeholder="Например: База стройка" />
+            </div>
+            <template #footer>
+              <Button label="Отмена" icon="pi pi-times" @click="deviceDialogVisible=false" class="p-button-text" />
+              <Button label="Сохранить" icon="pi pi-check" @click="saveDevice" />
+            </template>
+          </Dialog>
         </TabPanel>
 
         <!-- Вкладка: JSON редактор -->
@@ -448,10 +493,11 @@ const settings = ref(null)
 const originalSettings = ref(null)
 const activeTab = ref(0)
 
-// Переменные для выбора файла
-const configFiles = ref([])
-const selectedFile = ref(null)
-const loadingFiles = ref(false)
+// Переменные для выбора устройства
+const devices = ref([])
+const selectedDevice = ref(null)
+const loadingDevices = ref(false)
+const currentFileKey = ref(null)
 
 // Вспомогательные константы
 const roleOptions = ['Старший смены', 'Охранник', 'Администратор']
@@ -489,6 +535,7 @@ const deleteEmployee = (index) => {
     settings.value.employees.splice(index, 1)
   }
 }
+
 // --- Персонал (Staff) ---
 const staffDialogVisible = ref(false)
 const editingStaff = reactive({ id: '', tabNumber: '', lastName: '', firstName: '', middleName: '', position: '' })
@@ -496,18 +543,15 @@ let editingStaffIndex = -1
 
 const openAddStaff = () => {
   editingStaffIndex = -1
-  // генерируем новый UUID для нового сотрудника
   const newId = crypto.randomUUID ? crypto.randomUUID() : 'staff-' + Date.now()
   Object.assign(editingStaff, { id: newId, tabNumber: '', lastName: '', firstName: '', middleName: '', position: '' })
   staffDialogVisible.value = true
 }
-
 const editStaff = (index) => {
   editingStaffIndex = index
   Object.assign(editingStaff, settings.value.staff[index])
   staffDialogVisible.value = true
 }
-
 const saveStaff = () => {
   if (!editingStaff.tabNumber || !editingStaff.lastName || !editingStaff.firstName || !editingStaff.position) {
     toast.add({ severity: 'warn', summary: 'Ошибка', detail: 'Табельный номер, фамилия, имя и должность обязательны', life: 3000 })
@@ -520,7 +564,6 @@ const saveStaff = () => {
   }
   staffDialogVisible.value = false
 }
-
 const deleteStaff = (index) => {
   if (confirm('Удалить сотрудника из персонала?')) {
     settings.value.staff.splice(index, 1)
@@ -615,7 +658,7 @@ const deleteRoute = (index) => {
   }
 }
 
-// --- Будильники ---
+// --- Обходы (бывшие Будильники) ---
 const alarmDialogVisible = ref(false)
 const editingAlarm = reactive({ id: 0, time: '', enabled: false, routeId: '', routeName: '' })
 let editingAlarmIndex = -1
@@ -643,8 +686,6 @@ const openAddAlarm = () => {
   nextAlarmId = maxId + 1
   Object.assign(editingAlarm, { id: nextAlarmId, time: '', enabled: false, routeId: '', routeName: '' })
   alarmDialogVisible.value = true
-  console.log('Route options:', routeOptions.value)
-  console.log('Settings routes:', settings.value?.routes)
 }
 const editAlarm = (index) => {
   if (!settings.value || !settings.value.routes || settings.value.routes.length === 0) {
@@ -654,8 +695,6 @@ const editAlarm = (index) => {
   editingAlarmIndex = index
   Object.assign(editingAlarm, settings.value.alarms[index])
   alarmDialogVisible.value = true
-  console.log('Route options:', routeOptions.value)
-  console.log('Settings routes:', settings.value?.routes)
 }
 const saveAlarm = () => {
   if (!editingAlarm.time || !editingAlarm.routeId) {
@@ -670,7 +709,7 @@ const saveAlarm = () => {
   alarmDialogVisible.value = false
 }
 const deleteAlarm = (index) => {
-  if (confirm('Удалить будильник?')) {
+  if (confirm('Удалить обход?')) {
     settings.value.alarms.splice(index, 1)
   }
 }
@@ -679,7 +718,6 @@ const deleteAlarm = (index) => {
 const routeCheckpointsString = ref('')
 const routeTimesString = ref('')
 
-// Синхронизация массивов с текстовыми полями
 watch(routeCheckpointsString, (val) => {
   if (settings.value && typeof settings.value === 'object' && !Array.isArray(settings.value)) {
     settings.value.route_checkpoints = val.split(',').map(s => s.trim()).filter(s => s)
@@ -718,21 +756,79 @@ const updateJsonText = () => {
   }
 }
 
-// --- Методы для работы со списком файлов ---
-// Переменные
-const devices = ref([])
-const selectedDevice = ref(null)
-const loadingDevices = ref(false)
-const currentFileKey = ref(null)
+// --- Устройства (Device Names) ---
+const deviceDialogVisible = ref(false)
+const editingDevice = reactive({ id: '', name: '' })
+let editingDeviceIndex = -1
+const devicesWithNames = ref([])
 
+const loadDeviceNames = async () => {
+  try {
+    const response = await settingsApi.getDeviceNames()
+    const namesMap = response.data || {}
+    devicesWithNames.value = Object.entries(namesMap).map(([id, name]) => ({ id, name }))
+  } catch (error) {
+    toast.add({ severity: 'error', summary: 'Ошибка', detail: 'Не удалось загрузить имена устройств', life: 3000 })
+  }
+}
+
+const openAddDevice = () => {
+  editingDeviceIndex = -1
+  Object.assign(editingDevice, { id: '', name: '' })
+  deviceDialogVisible.value = true
+}
+const editDevice = (index) => {
+  editingDeviceIndex = index
+  Object.assign(editingDevice, devicesWithNames.value[index])
+  deviceDialogVisible.value = true
+}
+const saveDevice = async () => {
+  if (!editingDevice.id || !editingDevice.name) {
+    toast.add({ severity: 'warn', summary: 'Ошибка', detail: 'ID и имя обязательны', life: 3000 })
+    return
+  }
+  const duplicate = devicesWithNames.value.some((d, i) => i !== editingDeviceIndex && d.id === editingDevice.id)
+  if (duplicate) {
+    toast.add({ severity: 'warn', summary: 'Ошибка', detail: 'Устройство с таким ID уже существует', life: 3000 })
+    return
+  }
+  if (editingDeviceIndex === -1) {
+    devicesWithNames.value.push({ ...editingDevice })
+  } else {
+    Object.assign(devicesWithNames.value[editingDeviceIndex], editingDevice)
+  }
+  deviceDialogVisible.value = false
+  await saveDeviceNamesToS3()
+}
+const deleteDevice = async (index) => {
+  if (!confirm('Удалить устройство?')) return
+  devicesWithNames.value.splice(index, 1)
+  await saveDeviceNamesToS3()
+}
+
+const saveDeviceNamesToS3 = async () => {
+  try {
+    const namesMap = devicesWithNames.value.reduce((acc, d) => {
+      acc[d.id] = d.name
+      return acc
+    }, {})
+    await settingsApi.saveDeviceNames(namesMap)
+    toast.add({ severity: 'success', summary: 'Успешно', detail: 'Имена устройств сохранены', life: 3000 })
+    await loadDeviceList()
+  } catch (error) {
+    toast.add({ severity: 'error', summary: 'Ошибка', detail: 'Не удалось сохранить имена устройств', life: 3000 })
+  }
+}
+
+// --- Методы для работы со списком устройств ---
 const loadDeviceList = async () => {
   loadingDevices.value = true
   try {
     const response = await settingsApi.listDevices()
     devices.value = response.data || []
     if (devices.value.length > 0) {
-      if (!selectedDevice.value || !devices.value.includes(selectedDevice.value)) {
-        selectedDevice.value = devices.value[0]
+      if (!selectedDevice.value || !devices.value.some(d => d.id === selectedDevice.value)) {
+        selectedDevice.value = devices.value[0].id
       }
       await loadSelectedConfig()
     } else {
@@ -786,6 +882,7 @@ const saveAll = async () => {
     toast.add({ severity: 'error', summary: 'Ошибка', detail: 'Не удалось сохранить настройки', life: 3000 })
   }
 }
+
 const resetChanges = () => {
   if (confirm('Отменить все изменения?')) {
     settings.value = JSON.parse(JSON.stringify(originalSettings.value))
@@ -797,6 +894,7 @@ const resetChanges = () => {
 // Инициализация
 onMounted(() => {
   loadDeviceList()
+  loadDeviceNames()
 })
 </script>
 
@@ -850,12 +948,10 @@ onMounted(() => {
   width: 100%;
 }
 .action-buttons {
-  margin-top: 30px;
   display: flex;
-  gap: 15px;
-  justify-content: flex-end;
-  border-top: 1px solid var(--surface-border);
-  padding-top: 20px;
+  gap: 5px;
+  align-items: center;
+  justify-content: flex-start;
 }
 .text-green {
   color: var(--green-500);

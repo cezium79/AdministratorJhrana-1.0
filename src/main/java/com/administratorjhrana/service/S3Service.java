@@ -1,5 +1,7 @@
 package com.administratorjhrana.service;
 
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -10,8 +12,7 @@ import software.amazon.awssdk.services.s3.model.*;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
-import java.util.Comparator;
-import java.util.List;
+import java.util.*;
 import java.util.stream.Collectors;
 
 @Service
@@ -23,12 +24,13 @@ public class S3Service {
     @Value("${s3.bucket-name}")
     private String bucketName;
 
-    private static final String DEVICE_ROOT = "settings/"; // корневая папка для всех устройств
+    private static final String DEVICE_ROOT = "settings/";
+    private static final String DEVICE_NAMES_FILE = "device-names.json";
+    private final ObjectMapper objectMapper = new ObjectMapper();
 
-    /**
-     * Возвращает список идентификаторов устройств (папок внутри settings/).
-     */
-    public List<String> listDevices() {
+    // --- Работа с устройствами ---
+
+    public List<String> listDeviceIds() {
         ListObjectsV2Request request = ListObjectsV2Request.builder()
                 .bucket(bucketName)
                 .prefix(DEVICE_ROOT)
@@ -37,14 +39,44 @@ public class S3Service {
         ListObjectsV2Response response = s3Client.listObjectsV2(request);
         return response.commonPrefixes().stream()
                 .map(CommonPrefix::prefix)
-                .map(p -> p.replace(DEVICE_ROOT, "").replace("/", "")) // убираем "settings/" и слеш
+                .map(p -> p.replace(DEVICE_ROOT, "").replace("/", ""))
                 .collect(Collectors.toList());
     }
 
-    /**
-     * Находит файл настроек внутри папки устройства.
-     * Ищет файл с префиксом "settings_" в папке settings/{deviceId}/
-     */
+    private Map<String, String> loadDeviceNames() {
+        try {
+            String content = getFileContent(DEVICE_NAMES_FILE);
+            TypeReference<Map<String, String>> typeRef = new TypeReference<>() {};
+            return objectMapper.readValue(content, typeRef);
+        } catch (Exception e) {
+            return new HashMap<>();
+        }
+    }
+
+    public List<Map<String, String>> listDevicesWithNames() {
+        List<String> ids = listDeviceIds();
+        Map<String, String> names = loadDeviceNames();
+        return ids.stream().map(id -> {
+            Map<String, String> entry = new LinkedHashMap<>();
+            entry.put("id", id);
+            entry.put("name", names.getOrDefault(id, id));
+            return entry;
+        }).collect(Collectors.toList());
+    }
+
+    public Map<String, String> getDeviceNamesMap() {
+        return loadDeviceNames();
+    }
+
+    public void saveDeviceNamesMap(Map<String, String> namesMap) {
+        try {
+            String json = objectMapper.writeValueAsString(namesMap);
+            saveFileContent(DEVICE_NAMES_FILE, json);
+        } catch (Exception e) {
+            throw new RuntimeException("Failed to save device names", e);
+        }
+    }
+
     public String findConfigFileKey(String deviceId) {
         String prefix = DEVICE_ROOT + deviceId + "/settings_";
         ListObjectsV2Request request = ListObjectsV2Request.builder()
@@ -56,16 +88,12 @@ public class S3Service {
         if (objects.isEmpty()) {
             throw new RuntimeException("No config file found for device: " + deviceId);
         }
-        // Берём самый свежий (по дате изменения)
         S3Object latest = objects.stream()
                 .max(Comparator.comparing(S3Object::lastModified))
                 .orElseThrow(() -> new RuntimeException("No config file"));
         return latest.key();
     }
 
-    /**
-     * Читает содержимое файла по полному ключу.
-     */
     public String getFileContent(String key) {
         GetObjectRequest request = GetObjectRequest.builder()
                 .bucket(bucketName)
@@ -79,9 +107,6 @@ public class S3Service {
         }
     }
 
-    /**
-     * Сохраняет содержимое в файл по ключу.
-     */
     public void saveFileContent(String key, String content) {
         PutObjectRequest request = PutObjectRequest.builder()
                 .bucket(bucketName)

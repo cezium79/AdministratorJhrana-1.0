@@ -9,6 +9,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/settings")
@@ -19,17 +20,15 @@ public class SettingsController {
 
     private final ObjectMapper objectMapper = new ObjectMapper();
 
-    // Получить список устройств (папок внутри settings/)
     @GetMapping("/devices")
-    public ResponseEntity<List<String>> listDevices() {
+    public ResponseEntity<List<Map<String, String>>> listDevices() {
         try {
-            return ResponseEntity.ok(s3Service.listDevices());
+            return ResponseEntity.ok(s3Service.listDevicesWithNames());
         } catch (Exception e) {
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
         }
     }
 
-    // Загрузить конфиг для указанного устройства
     @GetMapping(value = "/config", produces = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<String> getConfig(@RequestParam String deviceId) {
         try {
@@ -44,7 +43,6 @@ public class SettingsController {
         }
     }
 
-    // Сохранить конфиг для устройства (с указанием имени файла)
     @PostMapping(value = "/config", consumes = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<String> saveConfig(@RequestParam String deviceId,
                                              @RequestParam String fileName,
@@ -52,6 +50,26 @@ public class SettingsController {
         try {
             String key = "settings/" + deviceId + "/" + fileName;
             s3Service.saveFileContent(key, jsonConfig);
+            return ResponseEntity.ok("Saved");
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body("Error saving: " + e.getMessage());
+        }
+    }
+
+    @GetMapping("/device-names")
+    public ResponseEntity<Map<String, String>> getDeviceNames() {
+        try {
+            return ResponseEntity.ok(s3Service.getDeviceNamesMap());
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
+        }
+    }
+
+    @PostMapping("/device-names")
+    public ResponseEntity<String> saveDeviceNames(@RequestBody Map<String, String> namesMap) {
+        try {
+            s3Service.saveDeviceNamesMap(namesMap);
             return ResponseEntity.ok("Saved");
         } catch (Exception e) {
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
