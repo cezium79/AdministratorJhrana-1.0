@@ -1,14 +1,6 @@
 <template>
   <div class="settings-page">
-    <div class="page-header">
-      <h1 class="page-title">⚙️ Настройки приложения</h1>
-      <Button
-        label="📋 Отчеты"
-        icon="pi pi-list"
-        class="p-button-primary"
-        @click="$router.push('/')"
-      />
-    </div>
+    <PageHeader title="⚙️ Настройки приложения" />
 
     <div class="file-selector">
       <div class="file-selector-row">
@@ -485,6 +477,7 @@
 import { ref, onMounted, computed, watch, reactive, toRaw } from 'vue'
 import { settingsApi } from '@/api/settings'
 import { useToast } from 'primevue/usetoast'
+import PageHeader from '@/components/PageHeader.vue'
 
 const toast = useToast()
 
