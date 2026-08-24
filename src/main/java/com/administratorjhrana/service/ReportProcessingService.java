@@ -36,11 +36,13 @@ public class ReportProcessingService {
         Report report = new Report();
         report.setTitle(dto.getShiftId());
         report.setGuardName(dto.getEmployeeName());
+        report.setEmployeeName(dto.getEmployeeName()); // ← ДОБАВЛЕНО
         if (dto.getStartTime() != null) {
             report.setDate(parseDateTime(dto.getStartTime()));
         }
-        report.setEndTime(LocalDateTime.parse(dto.getEndTime()));
-        report.setHtmlContent(null); // вариант Б – оставляем null
+        // Используем parseDateTime для endTime
+        report.setEndTime(parseDateTime(dto.getEndTime())); // ← ИСПРАВЛЕНО
+        report.setHtmlContent(null);
         report.setNotes(null);
 
         report = reportRepository.save(report);

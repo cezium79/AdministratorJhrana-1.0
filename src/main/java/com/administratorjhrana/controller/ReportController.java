@@ -1,5 +1,6 @@
 package com.administratorjhrana.controller;
 
+import com.administratorjhrana.dto.AttendanceRecord;
 import com.administratorjhrana.dto.ReportDTO;
 import com.administratorjhrana.dto.ReportSubmissionDTO;
 import com.administratorjhrana.model.Report;
@@ -24,6 +25,9 @@ import java.nio.file.Path;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
+import java.time.LocalDate;
+
+
 
 @RestController
 @RequestMapping("/api/reports")
@@ -196,11 +200,15 @@ public class ReportController {
 
     @GetMapping("/filters")
     public ResponseEntity<Map<String, List<String>>> getFilters() {
-        List<String> guardNames = reportService.getDistinctGuardNames();
-        List<String> titles = reportService.getDistinctTitles();
-        return ResponseEntity.ok(Map.of(
-                "guardNames", guardNames,
-                "titles", titles
-        ));
+        List<String> employeeNames = reportService.getDistinctEmployeeNames();
+        return ResponseEntity.ok(Map.of("guardNames", employeeNames)); // ключ оставляем guardNames для совместимости с фронтом
+    }
+    @PostMapping("/attendance")
+    public ResponseEntity<List<AttendanceRecord>> getAttendance(@RequestBody Map<String, String> params) {
+        String employeeName = params.get("employeeName");
+        LocalDate dateFrom = LocalDate.parse(params.get("dateFrom"));
+        LocalDate dateTo = LocalDate.parse(params.get("dateTo"));
+        List<AttendanceRecord> records = reportService.getEmployeeAttendance(employeeName, dateFrom, dateTo);
+        return ResponseEntity.ok(records);
     }
 }

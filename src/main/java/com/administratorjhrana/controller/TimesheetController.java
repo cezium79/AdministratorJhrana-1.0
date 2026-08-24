@@ -1,9 +1,12 @@
 package com.administratorjhrana.controller;
 
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import com.administratorjhrana.dto.AttendanceRecord;
+import com.administratorjhrana.service.ReportService;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 
@@ -11,29 +14,36 @@ import java.util.Map;
 @RequestMapping("/api/timesheets")
 public class TimesheetController {
 
+    @Autowired
+    private ReportService reportService;
+
     @GetMapping("/reports")
-    public List<Map<String, Object>> getAvailableReports() {
-        return List.of(
+    public ResponseEntity<List<Map<String, Object>>> getAvailableReports() {
+        return ResponseEntity.ok(List.of(
                 Map.of(
                         "id", "attendance",
                         "name", "Посещаемость сотрудника",
                         "description", "Выводит список явок сотрудника за период",
                         "fields", List.of(
-                                Map.of("name", "employeeName", "label", "Фамилия сотрудника", "type", "text", "required", true),
-                                Map.of("name", "dateFrom", "label", "Дата с", "type", "date", "required", true),
-                                Map.of("name", "dateTo", "label", "Дата по", "type", "date", "required", true)
-                        )
-                ),
-                Map.of(
-                        "id", "routes",
-                        "name", "Отчёт по маршрутам",
-                        "description", "Статистика прохождения маршрутов за период",
-                        "fields", List.of(
-                                Map.of("name", "routeName", "label", "Маршрут (или все)", "type", "text", "required", false),
+                                Map.of(
+                                        "name", "employeeName",
+                                        "label", "Фамилия сотрудника",
+                                        "type", "select",      // было "text"
+                                        "required", true
+                                ),
                                 Map.of("name", "dateFrom", "label", "Дата с", "type", "date", "required", true),
                                 Map.of("name", "dateTo", "label", "Дата по", "type", "date", "required", true)
                         )
                 )
-        );
+        ));
+    }
+
+    @PostMapping("/attendance")
+    public ResponseEntity<List<AttendanceRecord>> getAttendance(@RequestBody Map<String, String> params) {
+        String employeeName = params.get("employeeName");
+        LocalDate dateFrom = LocalDate.parse(params.get("dateFrom"));
+        LocalDate dateTo = LocalDate.parse(params.get("dateTo"));
+        List<AttendanceRecord> records = reportService.getEmployeeAttendance(employeeName, dateFrom, dateTo);
+        return ResponseEntity.ok(records);
     }
 }

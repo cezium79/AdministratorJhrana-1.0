@@ -21,7 +21,7 @@ public class ReportScheduler {
     private final ReportProcessingService reportProcessingService;
     private final ObjectMapper objectMapper;
 
-    private static final String REPORTS_PREFIX = "reports/";
+    private static final String REPORTS_PREFIX = "shift_";
     private static final String PROCESSED_PREFIX = "processed/";
     private static final String JSON_FILE_NAME = "report.json";
 

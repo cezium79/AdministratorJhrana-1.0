@@ -13,6 +13,7 @@ import { createPinia } from 'pinia'
 
 
 // PrimeVue 3.x
+import Calendar from 'primevue/calendar'
 import PrimeVue from 'primevue/config'
 import ToastService from 'primevue/toastservice'
 
@@ -50,5 +51,6 @@ app.component('Checkbox', Checkbox)
 app.component('MultiSelect', MultiSelect)
 app.component('InputNumber', InputNumber)
 app.component('Toast', Toast)
+app.component('Calendar', Calendar)
 
 app.mount('#app')

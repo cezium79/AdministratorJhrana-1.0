@@ -1,5 +1,6 @@
 package com.administratorjhrana.model;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -20,6 +21,7 @@ public class Violation {
 
     @ManyToOne
     @JoinColumn(name = "round_id")
+    @JsonIgnore
     private Round round;
 
     public void setRound(Round round) {

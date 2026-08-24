@@ -9,6 +9,12 @@ import java.util.List;
 @Table(name = "reports")
 public class Report {
 
+    @Column(name = "employee_name")
+    private String employeeName;
+
+    public String getEmployeeName() { return employeeName; }
+    public void setEmployeeName(String employeeName) { this.employeeName = employeeName; }
+
     @OneToMany(mappedBy = "report", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<Round> rounds = new ArrayList<>();
 
@@ -20,6 +26,7 @@ public class Report {
 
     @Column(name = "guard_name")
     private String guardName;
+
 
     private LocalDateTime date;
 
