@@ -56,15 +56,15 @@
           />
 
           <!-- Поле даты -->
-         <Calendar
-           v-else-if="field.type === 'date'"
-           :id="field.name"
-           v-model="reportParams[field.name]"
-           dateFormat="dd.mm.yy"
-           class="w-full"
-           showIcon
-           appendTo="body"
-         />
+          <Calendar
+            v-else-if="field.type === 'date'"
+            :id="field.name"
+            v-model="reportParams[field.name]"
+            dateFormat="dd.mm.yy"
+            class="w-full"
+            showIcon
+            appendTo="body"
+          />
         </div>
       </div>
 
@@ -82,28 +82,34 @@
       :style="{ width: '80%', maxWidth: '1200px' }"
     >
       <DataTable :value="reportResult" stripedRows class="p-datatable-sm" v-if="reportResult && reportResult.length">
-        <Column field="date" header="Дата" sortable>
-          <template #body="{ data }">
-            {{ new Date(data.date).toLocaleDateString('ru-RU') }}
-          </template>
-        </Column>
-        <Column field="employeeName" header="Сотрудник" sortable />
-        <Column field="firstEntry" header="Первый вход" sortable>
-          <template #body="{ data }">
-            {{ data.firstEntry ? data.firstEntry.substring(0,5) : '-' }}
-          </template>
-        </Column>
-        <Column field="lastExit" header="Последний выход" sortable>
-          <template #body="{ data }">
-            {{ data.lastExit ? data.lastExit.substring(0,5) : '-' }}
-          </template>
-        </Column>
-        <Column field="totalCheckpoints" header="Кол-во отметок" sortable />
-        <Column header="Точки">
-          <template #body="{ data }">
-            {{ data.checkpointNames ? data.checkpointNames.join(', ') : '' }}
-          </template>
-        </Column>
+
+       <Column field="date" header="Дата" sortable>
+         <template #body="{ data }">
+           {{ new Date(data.date).toLocaleDateString('ru-RU') }}
+         </template>
+       </Column>
+       <Column field="shiftId" header="Смена" sortable />
+       <Column field="employeeName" header="Сотрудник" sortable />
+       <Column field="firstEntry" header="Первый вход" sortable>
+         <template #body="{ data }">
+           {{ data.firstEntry ? data.firstEntry.substring(0,5) : '-' }}
+         </template>
+       </Column>
+       <Column field="lastExit" header="Последний выход" sortable>
+         <template #body="{ data }">
+           {{ data.lastExit ? data.lastExit.substring(0,5) : '-' }}
+         </template>
+       </Column>
+       <Column field="totalCheckpoints" header="Чекпоинтов за смену" sortable />
+       <Column field="plannedCheckpoints" header="План" sortable />
+       <Column header="Выполнение" sortable>
+         <template #body="{ data }">
+           <i v-if="data.totalCheckpoints === data.plannedCheckpoints"
+              class="pi pi-check-circle text-green" style="font-size: 1.2rem;"></i>
+           <i v-else
+              class="pi pi-times-circle text-red" style="font-size: 1.2rem;"></i>
+         </template>
+       </Column>
       </DataTable>
       <div v-else style="text-align:center; padding:20px; color:#999;">
         Данные не найдены
@@ -177,8 +183,8 @@ const openReportDialog = async (report) => {
   const params = {}
   report.fields.forEach(f => {
     if (f.type === 'date') {
-      params[f.name] = f.name === 'dateFrom' ? new Date(monthAgo) : new Date(now)
-     } else {
+      params[f.name] = f.name === 'dateFrom' ? monthAgo : now
+    } else {
       params[f.name] = ''
     }
   })
@@ -189,13 +195,13 @@ const openReportDialog = async (report) => {
 // Генерация отчёта
 const generateReport = async () => {
   // Валидация обязательных полей
-    const missing = selectedReport.value.fields
-      .filter(f => f.required && !reportParams.value[f.name])
-      .map(f => f.label)
-    if (missing.length > 0) {
-      toast.add({ severity: 'warn', summary: 'Ошибка', detail: 'Заполните обязательные поля: ' + missing.join(', '), life: 3000 })
-      return
-    }
+  const missing = selectedReport.value.fields
+    .filter(f => f.required && !reportParams.value[f.name])
+    .map(f => f.label)
+  if (missing.length > 0) {
+    toast.add({ severity: 'warn', summary: 'Ошибка', detail: 'Заполните обязательные поля: ' + missing.join(', '), life: 3000 })
+    return
+  }
 
   // Подготавливаем параметры: даты в формате YYYY-MM-DD
   const payload = {
@@ -204,26 +210,25 @@ const generateReport = async () => {
     dateTo: reportParams.value.dateTo ? reportParams.value.dateTo.toISOString().split('T')[0] : null
   }
 
-   try {
-      const response = await http.post('/timesheets/attendance', payload)
-      reportResult.value = response.data
-      dialogVisible.value = false
-      showResultDialog.value = true
-    } catch (error) {
-      toast.add({ severity: 'error', summary: 'Ошибка', detail: 'Не удалось сформировать отчёт', life: 3000 })
-    }
+  try {
+    const response = await http.post('/timesheets/attendance', payload)
+    reportResult.value = response.data
+    dialogVisible.value = false
+    showResultDialog.value = true
+  } catch (error) {
+    toast.add({ severity: 'error', summary: 'Ошибка', detail: 'Не удалось сформировать отчёт', life: 3000 })
   }
+}
 
-// Экспорт в CSV
+// Экспорт в CSV (без столбца «Точки»)
 const exportCSV = () => {
   if (!reportResult.value || reportResult.value.length === 0) {
     toast.add({ severity: 'warn', summary: 'Нет данных', detail: 'Нечего экспортировать', life: 3000 })
     return
   }
 
-  const delimiter = ';' // ← разделитель столбцов для Excel (русская локаль)
+  const delimiter = ';'
 
-  // Экранирование полей: если внутри есть разделитель, кавычки или перенос строки – оборачиваем в кавычки
   const escape = (str) => {
     if (str == null) return ''
     const s = String(str)
@@ -233,23 +238,23 @@ const exportCSV = () => {
     return s
   }
 
-  const headers = ['Дата', 'Сотрудник', 'Первый вход', 'Последний выход', 'Кол-во отметок', 'Точки']
-  const rows = reportResult.value.map(r => [
-    r.date,
-    r.employeeName,
-    r.firstEntry || '',
-    r.lastExit || '',
-    r.totalCheckpoints,
-    r.checkpointNames ? r.checkpointNames.join(', ') : '' // внутри точек используем запятую с пробелом (не конфликтует с разделителем)
-  ].map(escape))
+const headers = ['Дата', 'Смена', 'Сотрудник', 'Первый вход', 'Последний выход', 'Чекпоинтов за смену', 'План', 'Выполнение']
+const rows = reportResult.value.map(r => [
+  r.date,
+  r.shiftId || '',
+  r.employeeName,
+  r.firstEntry || '',
+  r.lastExit || '',
+  r.totalCheckpoints,
+  r.plannedCheckpoints || 0,
+  r.totalCheckpoints === r.plannedCheckpoints ? '✓' : '✗'
+].map(escape))
 
-  // Собираем CSV: заголовки + строки, разделяем переносами строк
   const csvContent = [
     headers.map(escape).join(delimiter),
     ...rows.map(row => row.join(delimiter))
   ].join('\n')
 
-  // Добавляем BOM для корректного отображения кириллицы в Excel
   const blob = new Blob(['\uFEFF' + csvContent], { type: 'text/csv;charset=utf-8;' })
   const link = document.createElement('a')
   link.href = URL.createObjectURL(blob)

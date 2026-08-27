@@ -1,10 +1,11 @@
 package com.administratorjhrana.service;
 
-import com.administratorjhrana.dto.ReportDTO;
+import com.administratorjhrana.dto.*;
 import com.administratorjhrana.model.CheckpointLog;
 import com.administratorjhrana.model.Report;
 import com.administratorjhrana.model.Round;
 import com.administratorjhrana.model.Violation;
+import com.administratorjhrana.repository.CheckpointLogRepository;
 import com.administratorjhrana.repository.ReportRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
@@ -21,22 +22,11 @@ import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.UUID;
-import com.administratorjhrana.dto.*;
-import lombok.RequiredArgsConstructor;
-import java.time.LocalTime;
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 import java.util.stream.Collectors;
-import com.administratorjhrana.dto.AttendanceRecord;
-import java.time.LocalDate;
-import com.administratorjhrana.repository.CheckpointLogRepository;
 
 
 
@@ -327,7 +317,6 @@ public class ReportService {
         return storageService;
     }
     public List<AttendanceRecord> getEmployeeAttendance(String employeeName, LocalDate dateFrom, LocalDate dateTo) {
-        // Получаем все логи по имени сотрудника
         List<CheckpointLog> allLogs = checkpointLogRepository.findAllByEmployeeName(employeeName);
         if (allLogs.isEmpty()) {
             return new ArrayList<>();
@@ -337,14 +326,13 @@ public class ReportService {
         LocalDateTime start = dateFrom.atStartOfDay();
         LocalDateTime end = dateTo.atTime(23, 59, 59);
 
-        // Фильтруем по дате
         List<CheckpointLog> logs = allLogs.stream()
                 .filter(log -> {
                     try {
                         LocalDateTime logTime = LocalDateTime.parse(log.getTimestamp(), formatter);
                         return !logTime.isBefore(start) && !logTime.isAfter(end);
                     } catch (Exception e) {
-                        return false; // игнорируем некорректные даты
+                        return false;
                     }
                 })
                 .collect(Collectors.toList());
@@ -353,28 +341,38 @@ public class ReportService {
             return new ArrayList<>();
         }
 
-        // Группировка по дням
-        Map<LocalDate, List<CheckpointLog>> logsByDay = logs.stream()
-                .collect(Collectors.groupingBy(log ->
-                        LocalDateTime.parse(log.getTimestamp(), formatter).toLocalDate()
-                ));
+        // Группировка по report_id
+        Map<Long, List<CheckpointLog>> logsByReport = logs.stream()
+                .collect(Collectors.groupingBy(log -> log.getRound().getReport().getId()));
+
+        Set<Long> reportIds = logsByReport.keySet();
+        Map<Long, Report> reportMap = reportRepository.findAllById(reportIds).stream()
+                .collect(Collectors.toMap(Report::getId, r -> r));
 
         List<AttendanceRecord> records = new ArrayList<>();
-        for (Map.Entry<LocalDate, List<CheckpointLog>> entry : logsByDay.entrySet()) {
-            LocalDate day = entry.getKey();
-            List<CheckpointLog> dayLogs = entry.getValue();
-            dayLogs.sort(Comparator.comparing(log -> LocalDateTime.parse(log.getTimestamp(), formatter)));
+        for (Map.Entry<Long, List<CheckpointLog>> entry : logsByReport.entrySet()) {
+            Long reportId = entry.getKey();
+            List<CheckpointLog> reportLogs = entry.getValue();
+            Report report = reportMap.get(reportId);
+
+            reportLogs.sort(Comparator.comparing(log -> LocalDateTime.parse(log.getTimestamp(), formatter)));
+
+            LocalDate day = LocalDateTime.parse(reportLogs.get(0).getTimestamp(), formatter).toLocalDate();
 
             AttendanceRecord record = new AttendanceRecord();
             record.setDate(day);
             record.setEmployeeName(employeeName);
-            record.setFirstEntry(LocalDateTime.parse(dayLogs.get(0).getTimestamp(), formatter).toLocalTime().toString());
-            record.setLastExit(LocalDateTime.parse(dayLogs.get(dayLogs.size() - 1).getTimestamp(), formatter).toLocalTime().toString());
-            record.setTotalCheckpoints(dayLogs.size());
-            record.setCheckpointNames(dayLogs.stream()
-                    .map(CheckpointLog::getCheckpointName)
-                    .collect(Collectors.toList()));
+            record.setShiftId(report.getShiftId());
+            record.setFirstEntry(LocalDateTime.parse(reportLogs.get(0).getTimestamp(), formatter).toLocalTime().toString());
+            record.setLastExit(LocalDateTime.parse(reportLogs.get(reportLogs.size() - 1).getTimestamp(), formatter).toLocalTime().toString());
+            record.setTotalCheckpoints(reportLogs.size());
+            // Безопасное получение plannedCheckpoints
+            Integer planned = report.getPlannedCheckpoints();
+            record.setPlannedCheckpoints(planned != null ? planned : 0);
             records.add(record);
         }
+
+        records.sort(Comparator.comparing(AttendanceRecord::getDate).reversed()
+                .thenComparing(AttendanceRecord::getFirstEntry));
         return records;
     }}

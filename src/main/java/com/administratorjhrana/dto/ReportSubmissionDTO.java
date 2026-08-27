@@ -21,10 +21,19 @@ public class ReportSubmissionDTO {
     @JsonProperty("strict_sequence_enabled")
     private Boolean strictSequenceEnabled;
 
+
+    @JsonProperty("total_checkpoints_planned")
+    private Integer plannedCheckpoints;
+
     private List<RoundDTO> rounds;
     private List<LogDTO> logs;
     private List<ViolationDTO> violations;
     private List<IncidentDTO> incidents;
+    public String getShiftId() { return shiftId; }
+    public void setShiftId(String shiftId) { this.shiftId = shiftId; }
+
+    public Integer getPlannedCheckpoints() { return plannedCheckpoints; }
+    public void setPlannedCheckpoints(Integer plannedCheckpoints) { this.plannedCheckpoints = plannedCheckpoints; }
 
 
 

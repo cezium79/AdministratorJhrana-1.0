@@ -4,6 +4,9 @@
       <h1>🛡️ Контроль обходов</h1>
       <div class="header-actions">
         <span>Администратор</span>
+        <button class="btn btn-cloud btn-small" @click="checkCloud" :disabled="cloudCheckLoading">
+          {{ cloudCheckLoading ? 'Проверка...' : '☁️ Проверить облако' }}
+        </button>
         <button class="btn btn-warning btn-small" @click="checkEmails" :disabled="emailCheckLoading">
           {{ emailCheckLoading ? 'Проверка...' : '📧 Проверить почту' }}
         </button>
@@ -177,7 +180,9 @@ export default {
   },
   setup() {
     const router = useRouter()  // ← получаем экземпляр роутера
-
+const cloudCheckLoading = ref(false)
+const cloudCheckMessage = ref('')
+const cloudCheckMessageType = ref('')
     const reports = ref([])
     const loading = ref(false)
     const currentPage = ref(0)
@@ -198,6 +203,28 @@ export default {
     const emailCheckMessage = ref('')
     const emailCheckMessageType = ref('')
     const authStore = useAuthStore()
+
+    const checkCloud = async () => {
+      cloudCheckLoading.value = true
+      cloudCheckMessage.value = ''
+      cloudCheckMessageType.value = ''
+
+      try {
+        const response = await http.post('/reports/process-s3', {})
+        cloudCheckMessage.value = response.data.status === 'success'
+          ? '✅ Проверка облака запущена'
+          : '❌ ' + response.data.message
+        cloudCheckMessageType.value = response.data.status === 'success'
+          ? 'success'
+          : 'error'
+      } catch (error) {
+        cloudCheckMessage.value = '❌ Ошибка подключения к серверу'
+        cloudCheckMessageType.value = 'error'
+        console.error('Cloud check error:', error)
+      } finally {
+        cloudCheckLoading.value = false
+      }
+    }
 
     const filters = ref({
       guardName: '',
@@ -439,7 +466,11 @@ const goToTimesheets = () => {
       emailCheckMessageType,
       checkEmails,
       goToSettings,  // ← возвращаем новую функцию
-      goToTimesheets  // ← добавьте эту строку
+      goToTimesheets,  // ← добавьте эту строку
+      cloudCheckLoading,
+        cloudCheckMessage,
+        cloudCheckMessageType,
+        checkCloud
     }
   }
 }
@@ -517,6 +548,21 @@ const goToTimesheets = () => {
 .btn-warning:disabled {
   background-color: #ffe69c;
   border-color: #ffe69c;
+  color: #666;
+  cursor: not-allowed;
+}
+.btn-cloud {
+  background-color: #17a2b8;
+  color: #fff;
+  border-color: #17a2b8;
+}
+.btn-cloud:hover {
+  background-color: #138496;
+  border-color: #117a8b;
+}
+.btn-cloud:disabled {
+  background-color: #9cd3d9;
+  border-color: #9cd3d9;
   color: #666;
   cursor: not-allowed;
 }

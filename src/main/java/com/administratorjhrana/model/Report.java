@@ -57,12 +57,25 @@ public class Report {
     @Column(length = 2000)
     private String notes;
 
+    @Column(name = "shift_id")
+    private String shiftId;
+
+    @Column(name = "planned_checkpoints")
+    private Integer plannedCheckpoints;
+
     @PrePersist
     protected void onCreate() {
         this.uploadedAt = LocalDateTime.now();
     }
 
     // Геттеры и сеттеры (добавить для endTime)
+    public String getShiftId() { return shiftId; }
+    public void setShiftId(String shiftId) { this.shiftId = shiftId; }
+
+    public Integer getPlannedCheckpoints() { return plannedCheckpoints; }
+    public void setPlannedCheckpoints(Integer plannedCheckpoints) { this.plannedCheckpoints = plannedCheckpoints; }
+
+
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
 

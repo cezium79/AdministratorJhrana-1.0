@@ -647,7 +647,7 @@ const saveRoute = () => {
 }
 const deleteRoute = (index) => {
   if (confirm('Удалить маршрут?')) {
-    settings.value.routes.splice(index, 1)
+    settings.value.routes = settings.value.routes.filter((_, i) => i !== index)
   }
 }
 
@@ -865,8 +865,13 @@ const saveAll = async () => {
     return
   }
   try {
+  console.log('=== SAVING ===')
+  console.log('settings.value.routes:', settings.value.routes)
+  console.log('settings.value.routes.length:', settings.value.routes.length)
     updateJsonText()
     const fileName = currentFileKey.value.split('/').pop()
+    console.log('Saving routes:', settings.value.routes)
+    console.log('Saving full data:', JSON.stringify(settings.value, null, 2))
     await settingsApi.saveConfig(selectedDevice.value, fileName, settings.value)
     toast.add({ severity: 'success', summary: 'Успешно', detail: `Настройки сохранены для устройства ${selectedDevice.value}`, life: 3000 })
     originalSettings.value = JSON.parse(JSON.stringify(settings.value))

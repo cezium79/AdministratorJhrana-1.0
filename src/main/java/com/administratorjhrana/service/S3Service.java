@@ -94,6 +94,7 @@ public class S3Service {
         return latest.key();
     }
 
+
     public String getFileContent(String key) {
         GetObjectRequest request = GetObjectRequest.builder()
                 .bucket(bucketName)
@@ -108,10 +109,16 @@ public class S3Service {
     }
 
     public void saveFileContent(String key, String content) {
+        System.out.println("=== S3 SAVE ===");
+        System.out.println("Bucket: " + bucketName);
+        System.out.println("Key: " + key);
+        System.out.println("Content length: " + content.length());
+
         PutObjectRequest request = PutObjectRequest.builder()
                 .bucket(bucketName)
                 .key(key)
                 .build();
         s3Client.putObject(request, RequestBody.fromBytes(content.getBytes(StandardCharsets.UTF_8)));
+        System.out.println("Saved successfully");
     }
 }

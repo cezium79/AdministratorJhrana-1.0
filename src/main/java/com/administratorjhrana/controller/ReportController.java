@@ -4,6 +4,7 @@ import com.administratorjhrana.dto.AttendanceRecord;
 import com.administratorjhrana.dto.ReportDTO;
 import com.administratorjhrana.dto.ReportSubmissionDTO;
 import com.administratorjhrana.model.Report;
+import com.administratorjhrana.scheduler.ReportScheduler;
 import com.administratorjhrana.service.EmailService;
 import com.administratorjhrana.service.ImapReportReceiver;
 import com.administratorjhrana.service.ReportService;
@@ -38,6 +39,7 @@ public class ReportController {
     private final ImapReportReceiver imapReceiver;
 
     @Autowired
+    private ReportScheduler reportScheduler;
     public ReportController(ReportService reportService, EmailService emailService, ImapReportReceiver imapReceiver) {
         this.reportService = reportService;
         this.emailService = emailService;
@@ -95,6 +97,18 @@ public class ReportController {
     public ResponseEntity<Report> submitReportFromMobile(@Valid @RequestBody ReportSubmissionDTO dto) {
         Report savedReport = reportService.saveReportFromDto(dto);
         return ResponseEntity.status(HttpStatus.CREATED).body(savedReport);
+    }
+
+    @PostMapping("/process-s3")
+    public ResponseEntity<Map<String, Object>> processS3Manually() {
+        try {
+            // Вызываем планировщик напрямую
+            reportScheduler.processReports();
+            return ResponseEntity.ok(Map.of("status", "success", "message", "Processing started"));
+        } catch (Exception e) {
+            return ResponseEntity.internalServerError()
+                    .body(Map.of("status", "error", "message", e.getMessage()));
+        }
     }
 
     @GetMapping
