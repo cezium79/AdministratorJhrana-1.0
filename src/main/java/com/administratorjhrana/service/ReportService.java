@@ -1,11 +1,9 @@
 package com.administratorjhrana.service;
 
 import com.administratorjhrana.dto.*;
-import com.administratorjhrana.model.CheckpointLog;
-import com.administratorjhrana.model.Report;
-import com.administratorjhrana.model.Round;
-import com.administratorjhrana.model.Violation;
+import com.administratorjhrana.model.*;
 import com.administratorjhrana.repository.CheckpointLogRepository;
+import com.administratorjhrana.repository.IncidentRepository;
 import com.administratorjhrana.repository.ReportRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
@@ -28,6 +26,9 @@ import java.time.format.DateTimeFormatter;
 import java.util.*;
 import java.util.stream.Collectors;
 
+import com.administratorjhrana.dto.IncidentReportDTO;
+import com.administratorjhrana.dto.ShiftIncidentReportDTO;
+
 
 
 @Service
@@ -37,11 +38,76 @@ public class ReportService {
     private final StorageService storageService;
     @Autowired
     private CheckpointLogRepository checkpointLogRepository;
+    @Autowired
+    private IncidentRepository incidentRepository;
 
     @Autowired
     public ReportService(ReportRepository reportRepository, StorageService storageService) {
         this.reportRepository = reportRepository;
         this.storageService = storageService;
+    }
+
+
+    public List<ShiftIncidentReportDTO> getShiftIncidentReport(String employeeName, LocalDate dateFrom, LocalDate dateTo) {
+        LocalDateTime start = dateFrom.atStartOfDay();
+        LocalDateTime end = dateTo.atTime(23, 59, 59);
+        System.out.println("=== GET SHIFT INCIDENT REPORT ===");
+        System.out.println("employeeName: " + employeeName);
+        System.out.println("dateFrom: " + dateFrom);
+        System.out.println("dateTo: " + dateTo);
+        // Получаем смены за период
+        List<Report> reports;
+        if (employeeName != null && !employeeName.isEmpty()) {
+            reports = reportRepository.findByEmployeeNameAndDateBetween(employeeName, start, end);
+        } else {
+            reports = reportRepository.findByDateBetween(start, end);
+        }
+        System.out.println("Reports found: " + reports.size());
+
+        List<ShiftIncidentReportDTO> result = new ArrayList<>();
+        for (Report report : reports) {
+            System.out.println("Checking report: " + report.getShiftId());
+            List<Incident> incidents = incidentRepository.findByShiftId(report.getShiftId());
+            System.out.println("Incidents for shift " + report.getShiftId() + ": " + incidents.size());
+            ShiftIncidentReportDTO dto = new ShiftIncidentReportDTO();
+            dto.setShiftId(report.getShiftId());
+            dto.setEmployeeName(report.getEmployeeName());
+            dto.setShiftStart(report.getDate());
+            dto.setShiftEnd(report.getEndTime());
+
+            // Получаем инциденты для этой смены
+
+            List<IncidentReportDTO> incidentDTOs = incidents.stream()
+                    .sorted(Comparator.comparing(Incident::getTimestamp))
+                    .map(i -> {
+                        IncidentReportDTO d = new IncidentReportDTO();
+                        d.setId(i.getId());
+                        d.setTimestamp(parseDateTime(i.getTimestamp()));
+                        d.setIncidentType(i.getIncidentType());
+                        d.setDescription(i.getDescription());
+                        d.setPhotoPath(i.getPhotoPath());
+                        d.setStatus(i.getStatus());
+                        // Исправлено: преобразуем Long в Long (если roundId хранится как String)
+                        Long roundId = null;
+                        if (i.getRound() != null) {
+                            try {
+                                roundId = Long.parseLong(i.getRound().getRoundId());
+                            } catch (NumberFormatException e) {
+                                roundId = -1L;
+                            }
+                        }
+                        d.setRoundId(roundId != null ? roundId : -1L);
+                        return d;
+                    })
+                    .collect(Collectors.toList());
+
+            dto.setIncidents(incidentDTOs);
+            dto.setIncidentCount(incidentDTOs.size());
+            result.add(dto);
+        }
+
+        result.sort(Comparator.comparing(ShiftIncidentReportDTO::getShiftStart).reversed());
+        return result;
     }
 
     @Transactional

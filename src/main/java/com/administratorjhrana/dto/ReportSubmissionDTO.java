@@ -28,6 +28,7 @@ public class ReportSubmissionDTO {
     private List<RoundDTO> rounds;
     private List<LogDTO> logs;
     private List<ViolationDTO> violations;
+    @JsonProperty("incidents")
     private List<IncidentDTO> incidents;
     public String getShiftId() { return shiftId; }
     public void setShiftId(String shiftId) { this.shiftId = shiftId; }

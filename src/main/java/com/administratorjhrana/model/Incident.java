@@ -43,4 +43,10 @@ public class Incident {
     public void setViolation(Violation violation) {
         this.violation = violation;
     }
+
+    @Column(name = "shift_id")
+    private String shiftId;
+
+    public String getShiftId() { return shiftId; }
+    public void setShiftId(String shiftId) { this.shiftId = shiftId; }
 }
