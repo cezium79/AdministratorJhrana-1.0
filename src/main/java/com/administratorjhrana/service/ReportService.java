@@ -1,10 +1,9 @@
 package com.administratorjhrana.service;
 
-import com.administratorjhrana.dto.ReportDTO;
-import com.administratorjhrana.model.CheckpointLog;
-import com.administratorjhrana.model.Report;
-import com.administratorjhrana.model.Round;
-import com.administratorjhrana.model.Violation;
+import com.administratorjhrana.dto.*;
+import com.administratorjhrana.model.*;
+import com.administratorjhrana.repository.CheckpointLogRepository;
+import com.administratorjhrana.repository.IncidentRepository;
 import com.administratorjhrana.repository.ReportRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
@@ -21,13 +20,14 @@ import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.UUID;
-import com.administratorjhrana.dto.*;
-import lombok.RequiredArgsConstructor;
+import java.util.*;
+import java.util.stream.Collectors;
+
+import com.administratorjhrana.dto.IncidentReportDTO;
+import com.administratorjhrana.dto.ShiftIncidentReportDTO;
 
 
 
@@ -36,11 +36,78 @@ public class ReportService {
 
     private final ReportRepository reportRepository;
     private final StorageService storageService;
+    @Autowired
+    private CheckpointLogRepository checkpointLogRepository;
+    @Autowired
+    private IncidentRepository incidentRepository;
 
     @Autowired
     public ReportService(ReportRepository reportRepository, StorageService storageService) {
         this.reportRepository = reportRepository;
         this.storageService = storageService;
+    }
+
+
+    public List<ShiftIncidentReportDTO> getShiftIncidentReport(String employeeName, LocalDate dateFrom, LocalDate dateTo) {
+        LocalDateTime start = dateFrom.atStartOfDay();
+        LocalDateTime end = dateTo.atTime(23, 59, 59);
+        System.out.println("=== GET SHIFT INCIDENT REPORT ===");
+        System.out.println("employeeName: " + employeeName);
+        System.out.println("dateFrom: " + dateFrom);
+        System.out.println("dateTo: " + dateTo);
+        // Получаем смены за период
+        List<Report> reports;
+        if (employeeName != null && !employeeName.isEmpty()) {
+            reports = reportRepository.findByEmployeeNameAndDateBetween(employeeName, start, end);
+        } else {
+            reports = reportRepository.findByDateBetween(start, end);
+        }
+        System.out.println("Reports found: " + reports.size());
+
+        List<ShiftIncidentReportDTO> result = new ArrayList<>();
+        for (Report report : reports) {
+            System.out.println("Checking report: " + report.getShiftId());
+            List<Incident> incidents = incidentRepository.findByShiftId(report.getShiftId());
+            System.out.println("Incidents for shift " + report.getShiftId() + ": " + incidents.size());
+            ShiftIncidentReportDTO dto = new ShiftIncidentReportDTO();
+            dto.setShiftId(report.getShiftId());
+            dto.setEmployeeName(report.getEmployeeName());
+            dto.setShiftStart(report.getDate());
+            dto.setShiftEnd(report.getEndTime());
+
+            // Получаем инциденты для этой смены
+
+            List<IncidentReportDTO> incidentDTOs = incidents.stream()
+                    .sorted(Comparator.comparing(Incident::getTimestamp))
+                    .map(i -> {
+                        IncidentReportDTO d = new IncidentReportDTO();
+                        d.setId(i.getId());
+                        d.setTimestamp(parseDateTime(i.getTimestamp()));
+                        d.setIncidentType(i.getIncidentType());
+                        d.setDescription(i.getDescription());
+                        d.setPhotoPath(i.getPhotoPath());
+                        d.setStatus(i.getStatus());
+                        // Исправлено: преобразуем Long в Long (если roundId хранится как String)
+                        Long roundId = null;
+                        if (i.getRound() != null) {
+                            try {
+                                roundId = Long.parseLong(i.getRound().getRoundId());
+                            } catch (NumberFormatException e) {
+                                roundId = -1L;
+                            }
+                        }
+                        d.setRoundId(roundId != null ? roundId : -1L);
+                        return d;
+                    })
+                    .collect(Collectors.toList());
+
+            dto.setIncidents(incidentDTOs);
+            dto.setIncidentCount(incidentDTOs.size());
+            result.add(dto);
+        }
+
+        result.sort(Comparator.comparing(ShiftIncidentReportDTO::getShiftStart).reversed());
+        return result;
     }
 
     @Transactional
@@ -66,6 +133,7 @@ public class ReportService {
         report.setDate(dto.getDate() != null ? dto.getDate() : LocalDateTime.now());
         report.setTitle(dto.getTitle() != null ? dto.getTitle() : "Отчёт от " + LocalDateTime.now().toLocalDate());
         report.setGuardName(dto.getGuardName());
+        report.setEmployeeName(dto.getGuardName()); // ← ДОБАВЛЕНО
         report.setNotes(dto.getNotes());
         return reportRepository.save(report);
     }
@@ -83,6 +151,7 @@ public class ReportService {
         Report report = new Report();
         report.setTitle("Отчет: " + dto.getShiftId());
         report.setGuardName(dto.getEmployeeName());
+        report.setEmployeeName(dto.getEmployeeName()); // ← добавлено
         report.setDate(parseDateTime(dto.getStartTime()));
         report.setNotes("Strict sequence: " + dto.getStrictSequenceEnabled());
 
@@ -91,29 +160,27 @@ public class ReportService {
         if (dto.getRounds() != null) {
             for (RoundDTO roundDto : dto.getRounds()) {
                 Round round = new Round();
-                round.setRoundNumber(roundDto.getRoundId());
-                round.setLocation(roundDto.getRouteName());
-
-                // Обработка нарушений раунда
-                if (roundDto.getSequenceViolations() != null && roundDto.getSequenceViolations() > 0) {
+                round.setRoundId(roundDto.getRoundId());
+                round.setRouteName(roundDto.getRouteName());
+                if (roundDto.getSequenceViolations() != null && !roundDto.getSequenceViolations().isEmpty()) {
                     Violation violation = new Violation();
                     violation.setType("SEQUENCE_BREACH");
                     violation.setDescription("Нарушение: " + roundDto.getSequenceViolations());
                     violation.setSeverity("HIGH");
-                    round.addViolation(violation);
+                    round.getViolations().add(violation);
                 }
                 rounds.add(round);
                 report.addRound(round);
             }
         }
 
-        // Создание логов (CheckpointLog)
+        // Создание логов
         if (dto.getLogs() != null) {
             for (LogDTO logDto : dto.getLogs()) {
                 CheckpointLog log = new CheckpointLog();
                 log.setCheckpointId(logDto.getCheckpointId());
                 log.setCheckpointName(logDto.getCheckpointName());
-                log.setTimestamp(LocalDateTime.parse(logDto.getTimestamp()));
+                log.setTimestamp(logDto.getTimestamp().toString());
                 log.setRouteName(logDto.getRouteName());
                 log.setSequenceIndex(logDto.getSequenceIndex());
                 log.setIsSequenceCorrect(logDto.getIsSequenceCorrect());
@@ -123,18 +190,14 @@ public class ReportService {
                 log.setInputValue(logDto.getInputValue());
                 log.setPhotoPath(logDto.getPhotoPath());
                 log.setAnswer(logDto.getAnswer());
-                log.setInputValue(logDto.getInputValue());
-                log.setAnswer(logDto.getAnswer());
 
-
-                // Привязка к раунду по ID
                 if (logDto.getRoundId() != null && rounds != null) {
                     Round matchedRound = rounds.stream()
-                            .filter(r -> r.getRoundNumber().equals(logDto.getRoundId()))
+                            .filter(r -> String.valueOf(r.getRoundNumber()).equals(logDto.getRoundId()))
                             .findFirst().orElse(null);
                     if (matchedRound != null) {
                         log.setRound(matchedRound);
-                        matchedRound.addLog(log);
+                        matchedRound.getLogs().add(log);
                     }
                 }
             }
@@ -200,6 +263,7 @@ public class ReportService {
         }
         if (dto.getGuardName() != null) {
             report.setGuardName(dto.getGuardName());
+            report.setEmployeeName(dto.getGuardName()); // ← ДОБАВЛЕНО
         }
         if (dto.getNotes() != null) {
             report.setNotes(dto.getNotes());
@@ -264,6 +328,7 @@ public class ReportService {
         Report report = new Report();
         report.setTitle(dto.getTitle() != null ? dto.getTitle() : "Отчёт от " + LocalDateTime.now().toLocalDate());
         report.setGuardName(dto.getGuardName());
+        report.setEmployeeName(dto.getGuardName());
         report.setDate(dto.getDate() != null ? dto.getDate() : LocalDateTime.now());
         report.setNotes(dto.getNotes());
         report.setFilePath(filePath);
@@ -306,6 +371,9 @@ public class ReportService {
         return reportRepository.findDistinctGuardNames();
     }
 
+    public List<String> getDistinctEmployeeNames() {
+        return reportRepository.findDistinctEmployeeNames();
+    }
     @Transactional(readOnly = true)
     public List<String> getDistinctTitles() {
         return reportRepository.findDistinctTitles();
@@ -314,4 +382,63 @@ public class ReportService {
     public StorageService getStorageService() {
         return storageService;
     }
-}
+    public List<AttendanceRecord> getEmployeeAttendance(String employeeName, LocalDate dateFrom, LocalDate dateTo) {
+        List<CheckpointLog> allLogs = checkpointLogRepository.findAllByEmployeeName(employeeName);
+        if (allLogs.isEmpty()) {
+            return new ArrayList<>();
+        }
+
+        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm:ss");
+        LocalDateTime start = dateFrom.atStartOfDay();
+        LocalDateTime end = dateTo.atTime(23, 59, 59);
+
+        List<CheckpointLog> logs = allLogs.stream()
+                .filter(log -> {
+                    try {
+                        LocalDateTime logTime = LocalDateTime.parse(log.getTimestamp(), formatter);
+                        return !logTime.isBefore(start) && !logTime.isAfter(end);
+                    } catch (Exception e) {
+                        return false;
+                    }
+                })
+                .collect(Collectors.toList());
+
+        if (logs.isEmpty()) {
+            return new ArrayList<>();
+        }
+
+        // Группировка по report_id
+        Map<Long, List<CheckpointLog>> logsByReport = logs.stream()
+                .collect(Collectors.groupingBy(log -> log.getRound().getReport().getId()));
+
+        Set<Long> reportIds = logsByReport.keySet();
+        Map<Long, Report> reportMap = reportRepository.findAllById(reportIds).stream()
+                .collect(Collectors.toMap(Report::getId, r -> r));
+
+        List<AttendanceRecord> records = new ArrayList<>();
+        for (Map.Entry<Long, List<CheckpointLog>> entry : logsByReport.entrySet()) {
+            Long reportId = entry.getKey();
+            List<CheckpointLog> reportLogs = entry.getValue();
+            Report report = reportMap.get(reportId);
+
+            reportLogs.sort(Comparator.comparing(log -> LocalDateTime.parse(log.getTimestamp(), formatter)));
+
+            LocalDate day = LocalDateTime.parse(reportLogs.get(0).getTimestamp(), formatter).toLocalDate();
+
+            AttendanceRecord record = new AttendanceRecord();
+            record.setDate(day);
+            record.setEmployeeName(employeeName);
+            record.setShiftId(report.getShiftId());
+            record.setFirstEntry(LocalDateTime.parse(reportLogs.get(0).getTimestamp(), formatter).toLocalTime().toString());
+            record.setLastExit(LocalDateTime.parse(reportLogs.get(reportLogs.size() - 1).getTimestamp(), formatter).toLocalTime().toString());
+            record.setTotalCheckpoints(reportLogs.size());
+            // Безопасное получение plannedCheckpoints
+            Integer planned = report.getPlannedCheckpoints();
+            record.setPlannedCheckpoints(planned != null ? planned : 0);
+            records.add(record);
+        }
+
+        records.sort(Comparator.comparing(AttendanceRecord::getDate).reversed()
+                .thenComparing(AttendanceRecord::getFirstEntry));
+        return records;
+    }}

@@ -29,6 +29,17 @@ public interface ReportRepository extends JpaRepository<Report, Long> {
     @Query("SELECT DISTINCT r.title FROM Report r WHERE r.title IS NOT NULL AND r.title != ''")
     List<String> findDistinctTitles();
 
+    @Query("SELECT DISTINCT r.employeeName FROM Report r WHERE r.employeeName IS NOT NULL AND r.employeeName != ''")
+    List<String> findDistinctEmployeeNames();
+
+    @Query("SELECT r FROM Report r WHERE r.employeeName = :employeeName AND r.date BETWEEN :start AND :end")
+    List<Report> findByEmployeeNameAndDateBetween(@Param("employeeName") String employeeName,
+                                                  @Param("start") LocalDateTime start,
+                                                  @Param("end") LocalDateTime end);
+
+    @Query("SELECT r FROM Report r WHERE r.date BETWEEN :start AND :end")
+    List<Report> findByDateBetween(@Param("start") LocalDateTime start, @Param("end") LocalDateTime end);
+
     // Метод для полнотекстового поиска из п. 2 плана
     List<Report> findByTitleContainingIgnoreCaseOrNotesContainingIgnoreCaseOrGuardNameContainingIgnoreCase(String title, String notes, String guardName);
 }

@@ -21,7 +21,7 @@ public class ReportScheduler {
     private final ReportProcessingService reportProcessingService;
     private final ObjectMapper objectMapper;
 
-    private static final String REPORTS_PREFIX = "reports/";
+    private static final String REPORTS_PREFIX = "shift_";
     private static final String PROCESSED_PREFIX = "processed/";
     private static final String JSON_FILE_NAME = "report.json";
 
@@ -41,7 +41,7 @@ public class ReportScheduler {
     }
 
     private void processFolder(String folderKey) {
-        String markerKey = folderKey + ".processed";
+               String markerKey = folderKey + ".processed";
         if (s3StorageService.objectExists(markerKey)) {
             log.info("Folder {} already processed, skipping", folderKey);
             return;
@@ -72,6 +72,10 @@ public class ReportScheduler {
         moveFolderToProcessed(folderKey);
 
         log.info("Successfully processed folder: {}", folderKey);
+        System.out.println("=== PARSED DTO ===");
+        System.out.println("DTO incidents: " + dto.getIncidents());
+        System.out.println("DTO incidents size: " + (dto.getIncidents() != null ? dto.getIncidents().size() : 0));
+
     }
 
     private void moveFolderToProcessed(String folderKey) {

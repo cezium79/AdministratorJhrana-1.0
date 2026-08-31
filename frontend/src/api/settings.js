@@ -1,17 +1,28 @@
 import http from './http'
 
 export const settingsApi = {
-  getConfig(fileName) {
-    const url = fileName ? `/settings/config?file=${encodeURIComponent(fileName)}` : '/settings/config'
-    return http.get(url)
+  // Получить список устройств (массив объектов { id, name })
+  listDevices() {
+    return http.get('/settings/devices')
   },
-  saveConfig(data, fileName) {
-    const url = fileName ? `/settings/config?file=${encodeURIComponent(fileName)}` : '/settings/config'
-    return http.post(url, data, {
+  // Загрузить конфиг для устройства
+  getConfig(deviceId) {
+    return http.get(`/settings/config?deviceId=${encodeURIComponent(deviceId)}`)
+  },
+  // Сохранить конфиг для устройства с указанным именем файла
+  saveConfig(deviceId, fileName, data) {
+    return http.post(`/settings/config?deviceId=${encodeURIComponent(deviceId)}&fileName=${encodeURIComponent(fileName)}`, data, {
       headers: { 'Content-Type': 'application/json' }
     })
   },
-  listConfigFiles() {
-    return http.get('/settings/list')
+  // Получить map { deviceId: name }
+  getDeviceNames() {
+    return http.get('/settings/device-names')
+  },
+  // Сохранить map с именами устройств
+  saveDeviceNames(namesMap) {
+    return http.post('/settings/device-names', namesMap, {
+      headers: { 'Content-Type': 'application/json' }
+    })
   }
 }

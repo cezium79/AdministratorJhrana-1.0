@@ -4,9 +4,8 @@
       <h1>🛡️ Контроль обходов</h1>
       <div class="header-actions">
         <span>Администратор</span>
-        <!-- Новая кнопка "Настройки" -->
-        <button class="btn btn-settings btn-small" @click="goToSettings">
-          ⚙️ Настройки
+        <button class="btn btn-cloud btn-small" @click="checkCloud" :disabled="cloudCheckLoading">
+          {{ cloudCheckLoading ? 'Проверка...' : '☁️ Проверить облако' }}
         </button>
         <button class="btn btn-warning btn-small" @click="checkEmails" :disabled="emailCheckLoading">
           {{ emailCheckLoading ? 'Проверка...' : '📧 Проверить почту' }}
@@ -154,6 +153,15 @@
       </div>
     </div>
   </div>
+  <!-- Боковая панель с кнопками -->
+  <div class="side-panel">
+    <button class="btn btn-settings btn-side" @click="goToSettings">
+      ⚙️ Настройки
+    </button>
+    <button class="btn btn-settings btn-side" @click="goToTimesheets">
+      📋     Табели
+    </button>
+  </div>
 </template>
 
 <script>
@@ -162,6 +170,7 @@ import { useRouter } from 'vue-router'  // ← импортируем useRouter
 import http from '../api/http'
 import ReportTypeBadge from '../components/ReportTypeBadge.vue'
 import ReportPreviewModal from '../components/ReportPreviewModal.vue'
+import { useAuthStore } from '../stores/auth'
 
 export default {
   name: 'ReportsView',
@@ -171,7 +180,9 @@ export default {
   },
   setup() {
     const router = useRouter()  // ← получаем экземпляр роутера
-
+const cloudCheckLoading = ref(false)
+const cloudCheckMessage = ref('')
+const cloudCheckMessageType = ref('')
     const reports = ref([])
     const loading = ref(false)
     const currentPage = ref(0)
@@ -191,6 +202,29 @@ export default {
     const emailCheckLoading = ref(false)
     const emailCheckMessage = ref('')
     const emailCheckMessageType = ref('')
+    const authStore = useAuthStore()
+
+    const checkCloud = async () => {
+      cloudCheckLoading.value = true
+      cloudCheckMessage.value = ''
+      cloudCheckMessageType.value = ''
+
+      try {
+        const response = await http.post('/reports/process-s3', {})
+        cloudCheckMessage.value = response.data.status === 'success'
+          ? '✅ Проверка облака запущена'
+          : '❌ ' + response.data.message
+        cloudCheckMessageType.value = response.data.status === 'success'
+          ? 'success'
+          : 'error'
+      } catch (error) {
+        cloudCheckMessage.value = '❌ Ошибка подключения к серверу'
+        cloudCheckMessageType.value = 'error'
+        console.error('Cloud check error:', error)
+      } finally {
+        cloudCheckLoading.value = false
+      }
+    }
 
     const filters = ref({
       guardName: '',
@@ -302,13 +336,13 @@ export default {
       }
     }
 
-    const printReport = (report) => {
-      if (report.htmlUrl) {
-        window.open(`/reports/${report.id}/html`, '_blank')
-      } else if (report.pdfUrl) {
-        window.open(`/reports/${report.id}/pdf`, '_blank')
-      }
-    }
+   const printReport = (report) => {
+     if (report.htmlUrl) {
+       window.open(`/api/reports/${report.id}/html`, '_blank')
+     } else if (report.pdfUrl) {
+       window.open(`/api/reports/${report.id}/pdf`, '_blank')
+     }
+   }
 
     const deleteReport = async (report) => {
       if (!confirm(`Удалить отчёт "${report.title}"?`)) return
@@ -325,9 +359,10 @@ export default {
       selectedReport.value = null
     }
 
-    const handleLogout = async () => {
-      window.location.href = '/logout'
-    }
+   const handleLogout = () => {
+     authStore.logout()
+     router.push('/login')
+   }
 
     const openEmailModal = (reportId) => {
       emailReportId.value = reportId
@@ -385,7 +420,9 @@ export default {
         emailCheckLoading.value = false
       }
     }
-
+const goToTimesheets = () => {
+  router.push('/timesheets')
+}
     // Новая функция перехода в настройки
     const goToSettings = () => {
       router.push('/settings')
@@ -428,13 +465,49 @@ export default {
       emailCheckMessage,
       emailCheckMessageType,
       checkEmails,
-      goToSettings  // ← возвращаем новую функцию
+      goToSettings,  // ← возвращаем новую функцию
+      goToTimesheets,  // ← добавьте эту строку
+      cloudCheckLoading,
+        cloudCheckMessage,
+        cloudCheckMessageType,
+        checkCloud
     }
   }
 }
 </script>
 
 <style scoped>
+/* Боковая панель */
+.side-panel {
+  position: fixed;
+  right: 20px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  z-index: 100;
+}
+
+.btn-side {
+  padding: 12px 18px;
+  font-size: 16px;
+  border-radius: 8px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+  width: 140px;
+  text-align: center;
+}
+
+.btn-settings {
+  background-color: #6c757d;
+  color: #fff;
+  border: none;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+.btn-settings:hover {
+  background-color: #5a6268;
+}
 /* Добавляем стиль для кнопки настроек */
 .btn-settings {
   background-color: #6c757d;
@@ -475,6 +548,21 @@ export default {
 .btn-warning:disabled {
   background-color: #ffe69c;
   border-color: #ffe69c;
+  color: #666;
+  cursor: not-allowed;
+}
+.btn-cloud {
+  background-color: #17a2b8;
+  color: #fff;
+  border-color: #17a2b8;
+}
+.btn-cloud:hover {
+  background-color: #138496;
+  border-color: #117a8b;
+}
+.btn-cloud:disabled {
+  background-color: #9cd3d9;
+  border-color: #9cd3d9;
   color: #666;
   cursor: not-allowed;
 }

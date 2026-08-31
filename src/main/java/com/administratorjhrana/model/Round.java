@@ -1,56 +1,49 @@
 package com.administratorjhrana.model;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.Data;
-import lombok.NoArgsConstructor;
-import lombok.AllArgsConstructor;
-
+import lombok.EqualsAndHashCode;
 import java.util.ArrayList;
 import java.util.List;
 
 @Entity
-@Table(name = "rounds")
 @Data
-@NoArgsConstructor
-@AllArgsConstructor
+@EqualsAndHashCode(callSuper = false)
 public class Round {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    private String roundId;
+    private String routeName;
     private Integer roundNumber;
-
-    @Column(name = "location")
-    private String location;
-
-    @Column(name = "start_time")
-    private String startTime; // Храним как String или LocalDateTime, зависит от парсинга
-
-    @Column(name = "end_time")
+    private String startTime;
     private String endTime;
+    private String routeId;
 
-    @Column(name = "file_path")
-    private String filePath;
-
-    @ManyToOne(fetch = FetchType.LAZY)
+    @ManyToOne
     @JoinColumn(name = "report_id")
+    @JsonIgnore
     private Report report;
+
+    @OneToMany(mappedBy = "round", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<CheckpointLog> logs = new ArrayList<>();
 
     @OneToMany(mappedBy = "round", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<Violation> violations = new ArrayList<>();
 
     @OneToMany(mappedBy = "round", cascade = CascadeType.ALL, orphanRemoval = true)
-    private List<CheckpointLog> logs = new ArrayList<>();
-    public void addViolation(Violation violation) {
-        // если у вас есть список нарушений, например:
-        this.violations.add(violation);
+    private List<Incident> incidents = new ArrayList<>();
+
+    public void setReport(Report report) {
+        this.report = report;
     }
-    public void addLog(CheckpointLog log) {
-        if (log != null) {
-            logs.add(log);
-            log.setRound(this);  // устанавливаем обратную ссылку
-        }
 
+    public void setRoundNumber(Integer roundNumber) {
+        this.roundNumber = roundNumber;
+    }
 
-}
+    public void setFilePath(String routeId) {
+    }
 }

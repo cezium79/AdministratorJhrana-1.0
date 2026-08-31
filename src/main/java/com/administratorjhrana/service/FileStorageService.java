@@ -21,17 +21,41 @@ public class FileStorageService {
 
     public String savePhoto(byte[] data, String originalFileName) {
         try {
-            String timestamp = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss"));
-            String extension = StringUtils.getFilenameExtension(originalFileName);
-            if (extension == null) extension = "jpg";
-            String newFileName = "photo_" + timestamp + "." + extension;
+            // Используем оригинальное имя файла
+            String fileName = originalFileName;
 
+            // Если имя содержит путь, извлекаем только имя файла
+            if (fileName.contains("/") || fileName.contains("\\")) {
+                fileName = fileName.substring(fileName.lastIndexOf("/") + 1);
+                if (fileName.contains("\\")) {
+                    fileName = fileName.substring(fileName.lastIndexOf("\\") + 1);
+                }
+            }
+
+            // Проверяем, не существует ли уже файл с таким именем
             Path uploadPath = Paths.get(uploadDir);
             if (!Files.exists(uploadPath)) {
                 Files.createDirectories(uploadPath);
             }
 
-            Path filePath = uploadPath.resolve(newFileName);
+            Path filePath = uploadPath.resolve(fileName);
+
+            // Если файл с таким именем уже существует, добавляем суффикс
+            int counter = 1;
+            String baseName = fileName;
+            String extension = "";
+            int dotIndex = fileName.lastIndexOf(".");
+            if (dotIndex > 0) {
+                baseName = fileName.substring(0, dotIndex);
+                extension = fileName.substring(dotIndex);
+            }
+
+            while (Files.exists(filePath)) {
+                fileName = baseName + "_" + counter + extension;
+                filePath = uploadPath.resolve(fileName);
+                counter++;
+            }
+
             Files.write(filePath, data);
             log.info("Saved photo to: {}", filePath.toAbsolutePath());
             return filePath.toString();

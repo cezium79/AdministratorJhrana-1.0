@@ -19,6 +19,12 @@ const routes = [
     name: 'Settings',
     component: () => import('../views/SettingsView.vue'),
     meta: { requiresAuth: true }
+  },
+  {
+    path: '/timesheets',
+    name: 'Timesheets',
+    component: () => import('../views/TimesheetsView.vue'),
+    meta: { requiresAuth: true }
   }
 ]
 

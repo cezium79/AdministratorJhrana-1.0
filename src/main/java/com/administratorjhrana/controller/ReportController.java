@@ -1,8 +1,10 @@
 package com.administratorjhrana.controller;
 
+import com.administratorjhrana.dto.AttendanceRecord;
 import com.administratorjhrana.dto.ReportDTO;
 import com.administratorjhrana.dto.ReportSubmissionDTO;
 import com.administratorjhrana.model.Report;
+import com.administratorjhrana.scheduler.ReportScheduler;
 import com.administratorjhrana.service.EmailService;
 import com.administratorjhrana.service.ImapReportReceiver;
 import com.administratorjhrana.service.ReportService;
@@ -24,6 +26,9 @@ import java.nio.file.Path;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
+import java.time.LocalDate;
+
+
 
 @RestController
 @RequestMapping("/api/reports")
@@ -34,6 +39,7 @@ public class ReportController {
     private final ImapReportReceiver imapReceiver;
 
     @Autowired
+    private ReportScheduler reportScheduler;
     public ReportController(ReportService reportService, EmailService emailService, ImapReportReceiver imapReceiver) {
         this.reportService = reportService;
         this.emailService = emailService;
@@ -91,6 +97,18 @@ public class ReportController {
     public ResponseEntity<Report> submitReportFromMobile(@Valid @RequestBody ReportSubmissionDTO dto) {
         Report savedReport = reportService.saveReportFromDto(dto);
         return ResponseEntity.status(HttpStatus.CREATED).body(savedReport);
+    }
+
+    @PostMapping("/process-s3")
+    public ResponseEntity<Map<String, Object>> processS3Manually() {
+        try {
+            // Вызываем планировщик напрямую
+            reportScheduler.processReports();
+            return ResponseEntity.ok(Map.of("status", "success", "message", "Processing started"));
+        } catch (Exception e) {
+            return ResponseEntity.internalServerError()
+                    .body(Map.of("status", "error", "message", e.getMessage()));
+        }
     }
 
     @GetMapping
@@ -196,11 +214,15 @@ public class ReportController {
 
     @GetMapping("/filters")
     public ResponseEntity<Map<String, List<String>>> getFilters() {
-        List<String> guardNames = reportService.getDistinctGuardNames();
-        List<String> titles = reportService.getDistinctTitles();
-        return ResponseEntity.ok(Map.of(
-                "guardNames", guardNames,
-                "titles", titles
-        ));
+        List<String> employeeNames = reportService.getDistinctEmployeeNames();
+        return ResponseEntity.ok(Map.of("guardNames", employeeNames)); // ключ оставляем guardNames для совместимости с фронтом
+    }
+    @PostMapping("/attendance")
+    public ResponseEntity<List<AttendanceRecord>> getAttendance(@RequestBody Map<String, String> params) {
+        String employeeName = params.get("employeeName");
+        LocalDate dateFrom = LocalDate.parse(params.get("dateFrom"));
+        LocalDate dateTo = LocalDate.parse(params.get("dateTo"));
+        List<AttendanceRecord> records = reportService.getEmployeeAttendance(employeeName, dateFrom, dateTo);
+        return ResponseEntity.ok(records);
     }
 }

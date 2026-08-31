@@ -1,18 +1,13 @@
 package com.administratorjhrana.model;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.Data;
-import lombok.NoArgsConstructor;
-import lombok.AllArgsConstructor;
-
-import java.util.ArrayList;
-import java.util.List;
+import lombok.EqualsAndHashCode;
 
 @Entity
-@Table(name = "violations")
 @Data
-@NoArgsConstructor
-@AllArgsConstructor
+@EqualsAndHashCode(callSuper = false)
 public class Violation {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -21,32 +16,15 @@ public class Violation {
     private String type;
     private String description;
     private String severity;
-
-    @Column(name = "image_urls")
-    private String imageUrls;
-
-    @Column(name = "detected_at")
+    private String imageUrls; // можно хранить как строку JSON или отдельную таблицу
     private String detectedAt;
 
-    @ManyToOne(fetch = FetchType.LAZY)
+    @ManyToOne
     @JoinColumn(name = "round_id")
+    @JsonIgnore
     private Round round;
 
-    @OneToMany(mappedBy = "violation", cascade = CascadeType.ALL, orphanRemoval = true)
-    private List<Incident> incidents = new ArrayList<>();
-
-    public void addIncident(Incident i) {
-        incidents.add(i);
-        i.setViolation(this);
-    }
-
-    public void setType(String sequenceBreach) {
-    }
-
-    public void setDescription(String s) {
-    }
-
-    public void setSeverity(String high) {
-
+    public void setRound(Round round) {
+        this.round = round;
     }
 }
